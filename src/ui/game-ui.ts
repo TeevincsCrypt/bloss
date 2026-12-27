@@ -285,7 +285,7 @@ export class GameUi {
       line('Engine:', 'Genesys.js, the engine of The Sandbox Studio.'),
       line('Museum, thief, drones and artefacts:', 'original voxel models, built in code for this game.'),
       line('Music and sound effects:', 'original, synthesised for this game.'),
-      line('Museum announcer:', 'synthetic voice made with eSpeak NG.'),
+      line('Museum announcer:', 'synthetic voice made with Kokoro-82M (Apache 2.0).'),
       line('Typefaces:', 'Orbitron and Rajdhani, SIL Open Font License 1.1.'),
       ...Object.values(IMPORTED_MODELS).map(m => line(`${m.title}:`, `${m.source}. ${m.license}`))));
   }
