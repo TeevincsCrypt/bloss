@@ -1,5 +1,5 @@
 /**
- * Models that replace the built-in voxel artefacts. `pnpm import:model` writes this file; see docs/MESHY.md.
+ * Models that replace the built-in voxel artefacts. `node tools/import-model.mjs` writes this file; see docs/MESHY.md.
  * Every `url` is one full literal, because the build copies only the asset paths it can read in the source.
  */
 import type { ArtefactKind } from './core/tuning.js';

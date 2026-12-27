@@ -171,15 +171,17 @@ export class Heist {
 
   public onPad(p: Vec2 = this.player.position): boolean { return distance(p, PAD) <= EXTRACTION.radius; }
 
+  /** What the interact key would take. A case in reach comes before loot on the floor, so you can drop one thing and take another. */
   public nearestExhibit(): ExhibitState | null {
     let best: ExhibitState | null = null;
     let bestDistance = Infinity;
     for (const e of this.exhibits) {
       if (e.status === 'carried') continue;
       const d = distance(e.position, this.player.position);
-      if (d <= this.reach(e) && d < bestDistance) {
+      const rank = d + (e.status === 'dropped' ? 100 : 0);
+      if (d <= this.reach(e) && rank < bestDistance) {
         best = e;
-        bestDistance = d;
+        bestDistance = rank;
       }
     }
     return best;

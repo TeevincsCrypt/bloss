@@ -102,6 +102,12 @@ export class Hud {
     this.show(banner);
   }
 
+  /** Drops whatever is waiting, so news about an older security level never arrives after a newer one. */
+  public clearQueue(): void {
+    this.queue.length = 0;
+    this.bannerLeft = 0;
+  }
+
   /** Subtitles for the museum's announcements. */
   public say(text: string): void {
     setText(this.caption, text);

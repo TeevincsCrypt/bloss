@@ -192,7 +192,7 @@ function furniture(v: Voxels, light: LightShapes, p: Box): void {
       break;
     }
     case 'crate':
-      v.stand('matte', p.x, 0, p.z, p.w, p.h, p.d, 0x34323b, 0.8 + noise(p.x, p.z) * 0.4);
+      v.stand('matte', p.x, 0, p.z, p.w, p.h, p.d, 0x4a4656, 0.8 + noise(p.x, p.z) * 0.4);
       for (const s of [-1, 1]) {
         v.stand('metal', p.x + s * (p.w / 2 - 0.1), 0, p.z, 0.24, p.h + 0.05, p.d + 0.08, COLOR.ink, 2);
         v.stand('gold', p.x, p.h * 0.62, p.z + s * (p.d / 2), p.w * 0.45, 0.3, 0.05, COLOR.deepGold);

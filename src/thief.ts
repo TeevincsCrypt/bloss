@@ -25,6 +25,8 @@ export class ThiefPawn extends ENGINE.CharacterPawn {
   private clock = 0;
   private stepDistance = 0;
   private readonly lastPosition = new THREE.Vector3();
+  private readonly cameraPosition = new THREE.Vector3();
+  private readonly chest = new THREE.Vector3();
   /** Called on each footfall; `heavy` runs from 0 to 1 with speed. */
   public onFootstep: ((speed: number) => void) | null = null;
 
@@ -77,6 +79,7 @@ export class ThiefPawn extends ENGINE.CharacterPawn {
   public override tickPrePhysics(dt: number): void {
     super.tickPrePhysics(dt);
     this.clock += dt;
+    this.clearView();
     if (this.sack) {
       const wanted = this.load <= 0 ? 0.001 : 0.62 + this.load * 0.75;
       this.sack.scale.setScalar(this.sack.scale.x + (wanted - this.sack.scale.x) * Math.min(1, dt * 7));
@@ -96,6 +99,14 @@ export class ThiefPawn extends ENGINE.CharacterPawn {
       this.stepDistance = 0;
       this.onFootstep?.(speed);
     }
+  }
+
+  /** With a wall close behind, the camera has nowhere to go but into the thief. Hide the thief rather than fill the screen with a hood. */
+  private clearView(): void {
+    const camera = this.getCamera();
+    if (!camera || !this.visualNode) return;
+    const distance = camera.getWorldPosition(this.cameraPosition).distanceTo(this.getWorldPosition(this.chest));
+    this.visualNode.visible = distance > (this.visualNode.visible ? 1.35 : 1.55);
   }
 
   private dress(body: ENGINE.ModelMeshNode): void {

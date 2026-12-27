@@ -89,6 +89,17 @@ QUnit.test('stealing adds value, weight and greed once, and escalates security',
   assert.strictEqual(heist.carried.length, 2, 'and does not duplicate it');
 });
 
+QUnit.test('dropped loot does not get in the way of the next case', assert => {
+  const heist = make();
+  steal(heist, 'heart');
+  steal(heist, 'panther');
+  const crown = heist.exhibits.find(e => e.def.id === 'crown')!;
+  run(heist, { x: crown.position.x, z: crown.position.z + 1.6 }, 0.1, { feet: 1 });
+  assert.false(heist.fits(crown), 'the bag is too full for the crown');
+  heist.dropCheapest();
+  assert.strictEqual(heist.nearestExhibit(), crown, 'the crown is offered, not the heart at your feet');
+});
+
 QUnit.test('each level switches on real security', assert => {
   const heist = make({ bag: 3 });
   const count = (): number[] => [heist.cameras.filter(c => c.active).length, heist.lasers.filter(l => l.active).length, heist.drones.filter(d => d.mode !== 'dormant').length];
@@ -271,4 +282,11 @@ QUnit.test('upgrades cost credits, stop at the cap, and each one changes play', 
   assert.ok(survives(make({ cloak: 3 }, 4)) > survives(make({}, 4)), 'cloak fill');
   const time = (h: Heist): number => { const c = h.exhibits[0]; run(h, { x: c.position.x, z: c.position.z + 1.6 }, 0.1); h.interact(); return h.stealing!.duration; };
   assert.ok(time(make({ hands: 3 })) < time(make()), 'hands');
+});
+
+QUnit.test('the exit distance still reads true with your back to a wall', assert => {
+  const nav = new Nav();
+  const field = nav.fieldTo(PAD);
+  const wall = { x: -15, z: -3.5 };
+  assert.ok(nav.stepsLeft(field, wall) > 15, `${nav.stepsLeft(field, wall)} steps from the dock door`);
 });

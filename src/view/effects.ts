@@ -32,7 +32,7 @@ export class Effects {
       this.shards.setColorAt(i, this.color.setHex(0xffffff));
       this.place(i, 0);
     }
-    this.column = new LightShapes().shaft(PAD.x, PAD.z, 5, 0.05, 1.1, EXTRACTION.radius, COLOR.green, 0.5).pool(PAD.x, PAD.z, EXTRACTION.radius, COLOR.green, 0.6).build(materials.additive);
+    this.column = new LightShapes().shaft(PAD.x, PAD.z, 5, 0.05, 1.1, EXTRACTION.radius, COLOR.green, 0.17).pool(PAD.x, PAD.z, EXTRACTION.radius, COLOR.green, 0.3).build(materials.additive);
     this.root.add(this.shards, this.column);
     for (let i = 0; i < 3; i++) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(EXTRACTION.radius - 0.1, 0.035, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLOR.green, transparent: true, depthWrite: false }));

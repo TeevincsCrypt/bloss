@@ -94,11 +94,12 @@ export class Progression {
     }
   }
 
-  /** Banks a finished run once. Returns the names of any records it broke. A failed run changes nothing. */
+  /** Banks a finished run once. Returns the names of any records it broke; the first ever heist sets them all, so it names none. A failed run changes nothing. */
   public bank(result: HeistResult): { records: string[]; unlocked: number | null } {
     if (!result.success || this.banked.has(result)) return { records: [], unlocked: null };
     this.banked.add(result);
     const { records } = this.data;
+    const first = records.heists === 0;
     const broken: string[] = [];
     this.data.credits += result.total;
     if (result.total > records.bestHaul) { records.bestHaul = result.total; broken.push('BEST HAUL'); }
@@ -113,7 +114,7 @@ export class Progression {
       unlocked = this.data.unlockedShift;
     }
     this.save();
-    return { records: broken, unlocked };
+    return { records: first ? [] : broken, unlocked };
   }
 
   /** Price of the next level, or null when the upgrade is maxed. */

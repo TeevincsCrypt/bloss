@@ -194,7 +194,7 @@ export class GameUi {
         el('p', 'tagline', 'YOUR LOOT HAS BEEN LOST.'),
         el('p', '', `${result.reason}.`),
         el('div', 'stats', stat('LOOT LOST', money(result.haul)), stat('ARTEFACTS', String(result.items.length)), stat('TIME SURVIVED', time), stat('SECURITY LEVEL', String(result.level))),
-        el('p', '', result.haul > 0 && result.level >= 4 ? 'You were carrying a good haul. Next time, leave one artefact earlier.' : 'Stay out of the light on the floor: that is what the cameras see.'),
+        el('p', '', result.haul >= 800 ? 'You were carrying a good haul. Next time, leave one artefact earlier.' : 'Stay out of the light on the floor: that is what the cameras see.'),
         el('div', 'purse', `Your banked ${money(progression.data.credits)} is safe`),
         row);
     }
@@ -274,7 +274,7 @@ export class GameUi {
       });
       buy.disabled = price === null || price > data.credits;
       const pips = el('div', 'pips', ...def.prices.map((_, i) => el('i', i < level ? 'on' : '')));
-      return el('div', `item plate${bought === id ? ' bought' : ''}`, el('h3', '', def.name), pips, el('p', '', `Level ${level}/${def.prices.length} · ${def.effect} per level`), buy);
+      return el('div', `item plate${bought === id ? ' bought' : ''}`, el('h3', '', def.name), pips, el('p', '', `Level ${level}/${def.prices.length} · Each level: ${def.effect}`), buy);
     }));
   }
 

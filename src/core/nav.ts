@@ -130,10 +130,10 @@ export class Nav {
     return { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
   }
 
-  /** Steps left to the field's target from a point, or -1 when the point is blocked or cut off. */
+  /** Steps left to the field's target from a point, or -1 when it is cut off. Hugging a wall counts from the nearest open spot. */
   public stepsLeft(field: DistanceField, p: Vec2): number {
-    const cell = Math.floor((p.z - MIN_Z) / CELL) * COLS + Math.floor((p.x - MIN_X) / CELL);
-    return this.blocked[cell] ? -1 : field[cell] ?? -1;
+    const cell = this.nearestOpen(p);
+    return cell < 0 ? -1 : field[cell];
   }
 
   public reachable(from: Vec2, to: Vec2): boolean {

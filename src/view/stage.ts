@@ -26,7 +26,7 @@ const MOOD: { neon: number; blend: number; power: number }[] = [
 const ROOM_LIGHTS: [number, number, number, number, number, number][] = [
   // x, y, z, colour, intensity, reach
   [0, 4.6, 26, 0xffc98a, 60, 17], [0, 4.4, 17.5, 0x9a6bff, 45, 13], [-7, 4.8, 9, 0xffc070, 55, 17], [7, 4.8, -5, 0xffc070, 55, 17],
-  [24, 4.8, 3, 0x9ad0ff, 85, 22], [5, 4.4, -28, 0xb27aff, 60, 20], [-7, 4.8, -20, 0xffb060, 60, 18], [18, 4.8, -22, 0xffb060, 55, 17], [-25, 4.6, -5, 0x7dffc8, 50, 20],
+  [24, 4.8, 3, 0x9ad0ff, 85, 22], [5, 4.4, -28, 0xb27aff, 60, 20], [-7, 4.8, -20, 0xffb060, 60, 18], [18, 4.8, -22, 0xffb060, 55, 17], [-25, 4.6, -5, 0x7dffc8, 85, 22],
 ];
 
 @ENGINE.GameClass()

@@ -414,8 +414,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
         const sound = info.rarity === 'relic' ? 'collect-relic' : info.rarity === 'legendary' || info.rarity === 'epic' ? 'collect-legendary' : info.rarity === 'rare' ? 'collect-rare' : 'collect-common';
         audio.play(sound, 0.9);
         stage.burstAt(def.id, RARITY_COLOR[info.rarity], info.rarity !== 'common' && info.rarity !== 'rare');
-        if (def.kind === 'relic') hud.announce('THE BLOSS RELIC', 'The most dangerous thing in the building is on your back.', 'gold', 2.6, 4);
-        else hud.announce(info.name.toUpperCase(), `$${value.toLocaleString('en-US')} · Greed +${info.greed}`, 'gold', 1.3, 0);
+        if (def.kind !== 'relic') hud.announce(info.name.toUpperCase(), `$${value.toLocaleString('en-US')} · Greed +${info.greed}`, 'gold', 1.3, 0);
         if (def.kind === 'relic') this.say('relic');
         break;
       }
@@ -429,6 +428,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       case 'level': {
         const change = LEVEL_UP[event.level];
         audio.play('escalate', 0.9);
+        hud.clearQueue();
         hud.announce(change.title, change.text, 'level', 3, 3);
         if (!heist.exhibits.some(e => e.def.kind === 'relic' && e.status === 'carried') || event.level < 5) this.say(change.voice);
         this.music(event.level, 0.9);

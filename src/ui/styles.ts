@@ -113,7 +113,7 @@ export const CSS = `
 .bloss .banner.red{border-color:var(--red)}
 .bloss .banner.red .big{color:var(--red)}
 .bloss .banner.gold .big{color:var(--gold)}
-.bloss .caption{bottom:calc(var(--b) + 170px);left:50%;transform:translateX(-50%);color:var(--dim);font-style:italic;text-shadow:0 1px 5px #000,0 0 2px #000;max-width:90cqw;text-align:center}
+.bloss .caption{bottom:var(--b);left:var(--l);color:var(--ink);font-style:italic;text-shadow:0 1px 5px #000,0 0 2px #000;max-width:min(300px,17cqw)}
 .bloss .hints{bottom:var(--b);right:var(--r);display:grid;gap:7px;justify-items:end;font-size:15px;text-shadow:0 1px 5px #000}
 .bloss .hints>div{display:flex;gap:9px;align-items:center}
 .bloss .marker{left:0;top:0;width:0;height:0}
@@ -143,6 +143,7 @@ export const CSS = `
  .bloss .mission{padding:9px 12px;gap:5px}
  .bloss .mission .goal{font-size:15px}
  .bloss .hints{display:none}
+ .bloss .caption{bottom:calc(var(--b) + 150px);left:50%;transform:translateX(-50%);max-width:80cqw;text-align:center}
  .bloss .eye{top:32cqh}
 }
 @container (max-height:520px){
