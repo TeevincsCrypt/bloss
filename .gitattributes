@@ -1,0 +1,40 @@
+# GENESYS-SDK-BEGIN
+# The following section is managed by the Genesys SDK.
+# It will be updated when you update the SDK.
+# Add your custom attributes AFTER this section (below GENESYS-SDK-END).
+
+# Git LFS tracking for common large file types
+
+# 3D Models
+
+# Textures and Images
+
+# Audio Files
+
+# Video Files
+
+# Fonts
+
+# Archives and Packages
+
+# Game Engine Specific Files
+
+# Document Files (large ones)
+
+# Binary executables and libraries
+
+# Data files
+
+# GENESYS-SDK-END
+
+# ============================================
+# Add your custom gitattributes below
+# These will be preserved during SDK updates
+# ============================================
+# BLOSS keeps its assets (about 5 MB) in ordinary git, so a clone needs no Git LFS.
+*.mp3 binary
+*.wav binary
+*.woff2 binary
+*.glb binary
+*.png binary
+*.jpg binary
