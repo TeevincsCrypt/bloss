@@ -2,11 +2,12 @@
 
 | Asset | Source | Licence |
 | --- | --- | --- |
-| Museum, furniture, signs, cameras, lasers, drones, effects | Original, built in code (`src/view/`) | This project's own |
-| Eight artefacts, including the BLOSS Relic | Original, built in code (`src/view/artefacts.ts`). **Not Meshy-generated** | This project's own |
+| Prison, street, harbour, museum, props, signs, cameras, lasers, drones, effects | Original, built in code (`src/view/`) | This project's own |
+| Twelve kinds of artefact, including the BLOSS Relic | Original, built in code (`src/view/artefacts.ts`). **Not Meshy-generated** | This project's own |
 | Thief | Original hood, visor, armour, scarf and sack in code (`src/view/thief-model.ts`), worn by the engine's mannequin body and animations | Costume own; mannequin ships with the Studio engine |
-| Music (3 stems), alarm, drone and heartbeat loops, 19 sound effects | Original, synthesised by `tools/audio/synth.mjs`. No samples, no AI service | This project's own |
-| 17 announcer lines | Spoken by the open Kokoro-82M voice model on our own machine, processed by `tools/audio/voice.mjs` | Model Apache 2.0; script this project's own |
+| Title theme, intro score, four soundtracks (3 layers each), four ambiences, 6 cinematic effects | Original, composed and synthesised by `tools/audio/music.mjs`. No samples, no AI service |
+| Alarm, drone and heartbeat loops, 19 sound effects | Original, synthesised by `tools/audio/synth.mjs`. No samples, no AI service | This project's own |
+| 20 announcer and 9 narrator lines | Spoken by the open Kokoro-82M voice model on our own machine, processed by `tools/audio/voice.mjs` | Model Apache 2.0; script this project's own |
 | Orbitron, Rajdhani typefaces | Google Fonts families | SIL Open Font License 1.1, texts in `assets/fonts/` |
 | Engine and SDK | The Sandbox Studio (Genesys) | The Studio's own terms |
 
@@ -14,4 +15,4 @@
 
 ## Swapping in better audio
 
-Save a file over the one in `assets/sounds/` with the same name. `tools/audio/voice.mjs` lists the announcer lines to record in ElevenLabs. The three music stems must stay the same length and tempo, because they play in step.
+Save a file over the one in `assets/sounds/` with the same name. `tools/audio/voice.mjs` lists every spoken line, if you want to record them in ElevenLabs. A place's three music layers play in step, so they must share one length and tempo; set that length in `LOOP_TABLE` in `src/audio/sound.ts`.

@@ -1,7 +1,7 @@
 /** Dresses the engine's mannequin as the thief: fitted suit, sculpted hood, glowing visor, curved guards, scarf and loot sack. Forward is -z. */
 import * as THREE from 'three';
 
-import { COLOR } from './museum.js';
+import { COLOR } from './palette.js';
 
 export interface ThiefLook {
   sack: THREE.Object3D;

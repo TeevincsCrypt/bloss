@@ -1,13 +1,13 @@
 /** Loot bursts, pickup rings and the extraction column. A fixed pool, so nothing is allocated during play. */
 import * as THREE from 'three';
 
-import { PAD } from '../core/layout.js';
 import { EXTRACTION } from '../core/tuning.js';
 
-import { COLOR } from './museum.js';
+import { COLOR } from './palette.js';
 import { LightShapes } from './voxels.js';
 
 import type { Heist } from '../core/heist.js';
+import type { Vec2 } from '../core/layout.js';
 import type { Materials } from './voxels.js';
 
 const COUNT = 90;
@@ -25,18 +25,18 @@ export class Effects {
   private waveAge = 99;
   private waveReach = 9;
 
-  constructor(materials: Materials) {
+  constructor(materials: Materials, pad: Vec2) {
     this.shards = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), COUNT);
     this.shards.frustumCulled = false;
     for (let i = 0; i < COUNT; i++) {
       this.shards.setColorAt(i, this.color.setHex(0xffffff));
       this.place(i, 0);
     }
-    this.column = new LightShapes().shaft(PAD.x, PAD.z, 5, 0.05, 1.1, EXTRACTION.radius, COLOR.green, 0.17).pool(PAD.x, PAD.z, EXTRACTION.radius, COLOR.green, 0.3).build(materials.additive);
+    this.column = new LightShapes().shaft(pad.x, pad.z, 5, 0.05, 1.1, EXTRACTION.radius, COLOR.green, 0.17).pool(pad.x, pad.z, EXTRACTION.radius, COLOR.green, 0.3).build(materials.additive);
     this.root.add(this.shards, this.column);
     for (let i = 0; i < 3; i++) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(EXTRACTION.radius - 0.1, 0.035, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: COLOR.green, transparent: true, depthWrite: false }));
-      ring.position.set(PAD.x, 0.1, PAD.z);
+      ring.position.set(pad.x, 0.1, pad.z);
       this.rings.push(ring);
       this.root.add(ring);
     }

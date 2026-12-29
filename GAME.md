@@ -6,16 +6,26 @@
 
 ## The loop
 
-Lobby, Golden Gallery, then a choice: Diamond Chamber (lasers) or Royal Vault. Leave through the gallery or the vault's service door to the extraction pad. Bank the haul, buy upgrades, unlock the next shift.
+Walk in, choose what to risk, reach the extraction pad. Bank the haul, buy upgrades, unlock the next shift.
+
+| Shift | Place | The choice |
+| --- | --- | --- |
+| 1 Breakout | Blackstone Prison: cell block, evidence room, warden's office, yard | Straight out through the yard, or the warden's gold first |
+| 2 Neon Street | Alley, avenue, jeweller, bank, plaza | The jeweller, the bank, or both |
+| 3 Cold Cargo | Pier 9: container yard, customs warehouse, cargo ship | The light loot ashore, or the Golden Anchor on deck |
+| 4 Gala Night | The BLOSS Museum | Diamond Chamber or Royal Vault, and the Relic |
+| 5 Maximum Security | The museum again, everything sooner | How much is enough |
+
+**Story:** the thief is in Cell 117 for the Relic job, unfinished. The intro shows the cell, the city outside and the Relic. The lights go out, the door opens, and the player has control on the same shot. Each later place gets about five seconds of arrival. Every film can be skipped, and a retry never repeats one.
 
 ## Greed
 
 | Greed | Level | What it switches on |
 | --- | --- | --- |
-| 0 to 19 | Unnoticed | Six cameras, Diamond Chamber gate and floor scanner |
-| 20 to 39 | Suspicious | Three more cameras, the vault gate; everything faster |
-| 40 to 59 | Alert | Gallery and vault floor scanners, the exit gate, another camera; the service door shuts |
-| 60 to 79 | Hunted | Drones A and B, the inner vault gate, the last camera |
+| 0 to 19 | Unnoticed | The first cameras and searchlights |
+| 20 to 39 | Suspicious | More cameras; everything faster |
+| 40 to 59 | Alert | More laser gates and floor scanners; a side door shuts |
+| 60 to 79 | Hunted | Drones A and B |
 | 80 to 100 | Total lockdown | Drones C and D, at most 80 seconds left, regular pings of your position |
 
 Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields three drones; later shifts field four and wake some systems early.)
@@ -25,7 +35,7 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 - **Caught:** the detection bar fills while something sees you, and drains when it does not. Full means the heist is over.
 - **Extraction:** hold the pad for 8 seconds. Leaving stops the countdown. Being seen halves its speed. Starting it stuns nearby drones once.
 - **Failure costs only what you carry.** Banked credits, upgrades and records are never touched.
-- **Always a way out:** the service door closes, but the gallery route to the pad never does.
+- **Always a way out:** side doors close, but in every place one route to the pad never does. A test checks each.
 
 ## Moments that come from the rules
 
@@ -40,8 +50,10 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 ## Decisions
 
 - *Assumed:* no human guards. The brief made them optional and asked for cameras, lasers and drones first.
+- *Assumed:* places are shifts, in story order, so the Relic comes after three escapes. Judges who play five minutes may only reach the street, so the intro shows everything.
+- *Assumed:* the music is written in code. It is original, free, and works without any service.
 - *Assumed:* the jammer is sold for credits only, never real money.
 
 ## Now
 
-Playable from title to results. Next: a Meshy-generated Relic (needs the creator's account), then a Play session in the Studio, then publishing.
+Playable from the intro to the results in all four places. Next: a Meshy-generated Relic (needs the creator's account), then a Play session in the Studio, then publishing.

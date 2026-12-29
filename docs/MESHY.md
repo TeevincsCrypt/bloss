@@ -30,7 +30,7 @@ Export as **GLB**, around 20,000 triangles or fewer, textures 1K or 2K.
 node tools/import-model.mjs path/to/relic.glb --slot relic --title "BLOSS Relic" --source "Generated with Meshy (meshy.ai)" --license "CC BY 4.0"
 ```
 
-Slots: `coin necklace mask prism heart panther crown relic`. If it faces the wrong way add `--turn 90`; to resize add `--scale 1.2`. The importer checks the file, copies it in, and adds your source and licence to the in-game Credits screen. The game centres and sizes the model to its case.
+Slots: `coin cash necklace mask prism heart keys ring panther crown anchor relic`. If it faces the wrong way add `--turn 90`; to resize add `--scale 1.2`. The importer checks the file, copies it in, and adds your source and licence to the in-game Credits screen. The game centres and sizes the model to its case.
 
 `--list` shows what is imported. `--remove relic` brings the built-in Relic back. If a model ever fails to load, the game shows the built-in one.
 

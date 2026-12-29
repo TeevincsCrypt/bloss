@@ -6,6 +6,8 @@ export interface HeistActions {
   drop(): void;
   jam(): void;
   togglePause(): void;
+  /** Ends a film early. False when none is showing. */
+  skip(): boolean;
   /** False on the title, pause and result screens. */
   readonly playing: boolean;
 }
@@ -20,6 +22,7 @@ export class ThiefController extends ENGINE.DefaultPlayerController {
   private readonly held = new Set<string>();
 
   public override handleKeyDown(e: KeyboardEvent): boolean {
+    if (['Escape', 'Enter', 'Space', 'KeyE'].includes(e.code) && !e.repeat && this.actions?.skip()) return true;
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (!e.repeat) this.actions?.togglePause();
       return true;
@@ -52,6 +55,7 @@ export class ThiefController extends ENGINE.DefaultPlayerController {
   }
 
   public override handleGamepadButtonDown(gamepadIndex: number, buttonIndex: number, value: number): boolean {
+    if (this.actions?.skip()) return true;
     if (buttonIndex === ENGINE.GamepadButton.Start) {
       this.actions?.togglePause();
       return true;

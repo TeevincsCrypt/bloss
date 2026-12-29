@@ -1,5 +1,4 @@
 /** The in-game display. Built once, then updated from the simulation each frame. */
-import { EXHIBITS } from '../core/layout.js';
 import { EXPOSURE, LEVEL_NAMES, LEVEL_THRESHOLDS } from '../core/tuning.js';
 
 import { clock, el, money, setHidden, setText, setVar } from './dom.js';
@@ -146,7 +145,7 @@ export class Hud {
         : heist.level >= 5 ? 'Get to the extraction pad!'
           : 'Steal more, or escape while you can';
     setText(this.goal, goal);
-    setText(this.count, `STOLEN ${carried.length}/${EXHIBITS.length}`);
+    setText(this.count, `STOLEN ${carried.length}/${heist.exhibits.length}`);
     setText(this.bag, `BAG ${heist.carriedWeight}/${heist.capacity}`);
     setVar(this.bagBar, '--v', (heist.carriedWeight / heist.capacity).toFixed(3));
     this.updateLoot(heist);

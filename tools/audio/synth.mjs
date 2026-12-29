@@ -1,4 +1,4 @@
-// Generates every BLOSS sound effect and the soundtrack from maths. No samples, no services, no licences to clear.
+// Generates the BLOSS sound effects from maths. The soundtrack, ambience and cinematic effects are in music.mjs. No samples, no services, no licences to clear.
 // Usage: node tools/audio/synth.mjs   (needs ffmpeg on PATH for the mp3 one-shots; loops stay wav so they repeat cleanly)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -103,37 +103,4 @@ collect('collect-legendary', [69, 76, 81, 85, 88, 93, 97], 0.075, 1.8);
 { const o = buffer(2); add(o, 0, 2, t => (saw(110 * t) + saw(111 * t) + 0.5 * saw(220.5 * t)) * 0.3 * (0.7 + 0.3 * Math.sin(TAU * 13 * t)) + 0.05 * noise()); save('drone-loop', lowpass(o, 900), { loop: true, peak: 0.5 }); }
 { const o = buffer(1); [0, 0.24].forEach((s, i) => add(o, s, 0.4, t => (i ? 0.7 : 1) * env(t, 0.004, 0.07) * Math.sin(TAU * (48 + 34 * Math.exp(-t * 30)) * t))); save('heartbeat-loop', o, { loop: true, peak: 0.8 }); }
 
-// ------------------------------------------------------------- soundtrack: "One More Thing" (A minor, 100 bpm, 8 bars)
-// Three stems of identical length. The game fades them in as security rises.
-const BEAT = 0.6;
-const LENGTH = BEAT * 32;
-const BARS = [[45, 57, 60, 64], [45, 57, 60, 64], [41, 53, 57, 60], [41, 53, 57, 60], [38, 50, 53, 57], [38, 50, 53, 57], [40, 52, 56, 59], [40, 52, 56, 62]];
-{ // Stem 1: pads and a sparse music-box line. The museum before anything goes missing.
-  const pads = buffer(LENGTH);
-  BARS.forEach((bar, b) => bar.slice(1).forEach(n => add(pads, b * BEAT * 4, BEAT * 5.2, t => 0.16 * Math.min(1, t * 1.4) * Math.min(1, Math.max(0, BEAT * 5.2 - t) * 1.2) * (saw(note(n) * t) + saw(note(n) * 1.004 * t) + saw(note(n) * 0.5 * t)), true)));
-  lowpass(pads, 780);
-  const box = buffer(LENGTH);
-  [[0, 76], [3, 81], [5.5, 79], [8, 77], [11, 72], [14, 76], [16, 74], [19, 77], [21.5, 81], [24, 80], [27, 76], [29.5, 83]].forEach(([beat, n]) => add(box, beat * BEAT, 2.4, bell(note(n), 0.5, 0.11), true));
-  echo(box, BEAT * 0.75, 0.45, true);
-  const o = buffer(LENGTH); for (let i = 0; i < o.length; i++) o[i] = pads[i] + box[i];
-  BARS.forEach((bar, b) => add(o, b * BEAT * 4, BEAT * 3.8, t => 0.3 * Math.min(1, t * 6) * Math.exp(-t * 0.7) * Math.sin(TAU * note(bar[0]) * t), true));
-  save('music-calm', o, { loop: true, peak: 0.7 }); }
-{ // Stem 2: a ticking arpeggio and muted kick. Someone is watching.
-  const o = buffer(LENGTH);
-  for (let s = 0; s < 128; s++) { const bar = BARS[Math.floor(s / 16)]; const n = bar[1 + [0, 2, 1, 2, 0, 1, 2, 1][s % 8]] + (s % 16 >= 8 ? 12 : 0); add(o, s * BEAT / 4, 0.2, t => 0.26 * env(t, 0.003, 0.055) * saw(note(n) * t), true); }
-  lowpass(o, t => 1300 + 900 * Math.sin(TAU * t / LENGTH));
-  for (let b = 0; b < 32; b++) add(o, b * BEAT, 0.35, t => 0.75 * env(t, 0.003, 0.1) * Math.sin(TAU * (44 + 90 * Math.exp(-t * 32)) * t), true);
-  for (let s = 0; s < 64; s++) if (s % 2) add(o, s * BEAT / 2, 0.06, t => 0.11 * env(t, 0.001, 0.013) * noise(), true);
-  save('music-tense', o, { loop: true, peak: 0.75 }); }
-{ // Stem 3: driving bass, snare and siren lead. Get out.
-  const o = buffer(LENGTH);
-  for (let s = 0; s < 128; s++) { const n = BARS[Math.floor(s / 16)][0] - (s % 4 === 3 ? 0 : 12) + 12; if (s % 4 !== 0) add(o, s * BEAT / 4, 0.16, t => 0.5 * env(t, 0.004, 0.07) * (saw(note(n) * t) + saw(note(n) * 1.01 * t)) * 0.6, true); }
-  lowpass(o, 1100);
-  const lead = buffer(LENGTH);
-  [[0, 69, 4], [4, 72, 3], [7, 71, 1], [8, 69, 4], [12, 65, 4], [16, 62, 4], [20, 65, 3], [23, 69, 1], [24, 68, 4], [28, 74, 2], [30, 71, 2]].forEach(([beat, n, len]) => add(lead, beat * BEAT, len * BEAT, t => 0.15 * Math.min(1, t * 30) * Math.min(1, (len * BEAT - t) * 12) * (saw(note(n) * t + 0.05 * Math.sin(TAU * 5.5 * t)) + saw(note(n + 12) * 1.003 * t) * 0.5), true));
-  lowpass(lead, 2600); echo(lead, BEAT * 0.75, 0.35, true);
-  for (let i = 0; i < o.length; i++) o[i] += lead[i];
-  for (let b = 0; b < 32; b++) { add(o, b * BEAT, 0.3, t => 0.9 * env(t, 0.002, 0.09) * Math.sin(TAU * (48 + 110 * Math.exp(-t * 36)) * t), true); if (b % 2) add(o, b * BEAT, 0.22, t => 0.4 * env(t, 0.001, 0.05) * noise(), true); }
-  for (let s = 0; s < 128; s++) add(o, s * BEAT / 4, 0.05, t => (s % 4 === 2 ? 0.17 : 0.07) * env(t, 0.001, 0.012) * noise(), true);
-  save('music-lockdown', o, { loop: true, peak: 0.8 }); }
 console.log(`Audio written to ${OUT}`);

@@ -2,15 +2,14 @@
  * One heist, start to finish: greed, loot, security, exposure, extraction and scoring.
  * It knows nothing about rendering. The game mode feeds it the player's position each frame and shows the events it emits.
  */
-import {
-  CAMERAS, caseSize, DOORS, doorBox, DRONES, EXHIBITS, LASERS, PAD, roomAt, SPAWN,
-} from './layout.js';
+import { caseSize, doorBox, roomAt } from './layout.js';
+import { LOCATIONS } from './locations/index.js';
 import { Nav } from './nav.js';
 import {
   ARTEFACTS, BONUS, CAMERA, DRONE, EXPOSURE, EXTRACTION, LEVEL_NAMES, LEVEL_THRESHOLDS, PLAYER, RUN, SHIFTS, UPGRADE_EFFECT,
 } from './tuning.js';
 
-import type { CameraDef, DroneDef, ExhibitDef, LaserDef, Vec2 } from './layout.js';
+import type { CameraDef, DroneDef, ExhibitDef, LaserDef, Location, Vec2 } from './layout.js';
 import type { DistanceField } from './nav.js';
 import type { ArtefactDef, ShiftDef, UpgradeId } from './tuning.js';
 
@@ -90,7 +89,8 @@ export function levelForGreed(greed: number): number {
 }
 
 export class Heist {
-  public readonly nav = new Nav();
+  public readonly location: Location;
+  public readonly nav: Nav;
   public readonly shift: ShiftDef;
   public readonly capacity: number;
   public readonly extractionDuration: number;
@@ -120,7 +120,7 @@ export class Heist {
   public readonly shutters = new Map<string, number>();
 
   private events: HeistEvent[] = [];
-  private player: PlayerInput = { position: { ...SPAWN }, feet: 0, sprinting: false, moving: false };
+  private player: PlayerInput = { position: { x: 0, z: 0 }, feet: 0, sprinting: false, moving: false };
   private unseenFor = 0;
   private sightTime = 0;
   private laserCooldown = 0;
@@ -132,13 +132,16 @@ export class Heist {
   private fieldVersion = -1;
   private readonly droneFields = new Map<string, { target: Vec2; version: number; field: DistanceField }>();
 
-  constructor(public readonly shiftIndex: number, private readonly upgrades: UpgradeLevels) {
+  constructor(public readonly shiftIndex: number, private readonly upgrades: UpgradeLevels, location?: Location) {
     this.shift = SHIFTS[Math.min(SHIFTS.length - 1, Math.max(0, shiftIndex))];
+    this.location = location ?? LOCATIONS[this.shift.location];
+    this.nav = new Nav(this.location);
+    this.player.position = { ...this.location.spawn };
     this.capacity = PLAYER.baseCapacity + upgrades.bag * UPGRADE_EFFECT.bagPerLevel;
     this.extractionDuration = Math.max(EXTRACTION.minDuration, EXTRACTION.duration - upgrades.boost * UPGRADE_EFFECT.boostPerLevel);
     this.jammerCharges = upgrades.jammer;
     this.timeLeft = this.shift.duration;
-    this.exhibits = EXHIBITS.map(def => ({
+    this.exhibits = this.location.exhibits.map(def => ({
       def,
       info: ARTEFACTS[def.kind],
       value: Math.round(ARTEFACTS[def.kind].value * this.shift.valueMultiplier),
@@ -146,9 +149,9 @@ export class Heist {
       position: { x: def.x, z: def.z },
       greedCharged: false,
     }));
-    this.cameras = CAMERAS.map(def => ({ def, active: false, yaw: def.yaw, range: 0, sees: false }));
-    this.lasers = LASERS.map(def => ({ def, active: false, on: false, warning: false, offset: 0 }));
-    this.drones = DRONES.slice(0, this.shift.drones).map(def => ({
+    this.cameras = this.location.cameras.map(def => ({ def, active: false, yaw: def.yaw, range: 0, sees: false }));
+    this.lasers = this.location.lasers.map(def => ({ def, active: false, on: false, warning: false, offset: 0 }));
+    this.drones = this.location.drones.slice(0, this.shift.drones).map(def => ({
       def, mode: 'dormant', position: { ...def.path[0] }, yaw: 0, sees: false, waypoint: 1, unseen: 0, bootLeft: DRONE.bootTime, heat: 0, coolLeft: 0, searchLeft: 0, target: { ...def.path[0] },
     }));
     this.applyLevel();
@@ -169,7 +172,7 @@ export class Heist {
     return (1 + this.upgrades.boots * UPGRADE_EFFECT.bootsPerLevel) * (1 - PLAYER.heavyPenalty * load);
   }
 
-  public onPad(p: Vec2 = this.player.position): boolean { return distance(p, PAD) <= EXTRACTION.radius; }
+  public onPad(p: Vec2 = this.player.position): boolean { return distance(p, this.location.pad) <= EXTRACTION.radius; }
 
   /** What the interact key would take. A case in reach comes before loot on the floor, so you can drop one thing and take another. */
   public nearestExhibit(): ExhibitState | null {
@@ -231,7 +234,7 @@ export class Heist {
       this.extraction = { left: this.extractionDuration, state: 'running' };
       this.events.push({ type: 'extraction-start' });
       for (const drone of this.drones) {
-        if (!['dormant', 'booting', 'jammed'].includes(drone.mode) && distance(drone.position, PAD) < EXTRACTION.pulseRadius) this.stun(drone, EXTRACTION.pulseStun);
+        if (!['dormant', 'booting', 'jammed'].includes(drone.mode) && distance(drone.position, this.location.pad) < EXTRACTION.pulseRadius) this.stun(drone, EXTRACTION.pulseStun);
       }
       this.summonDrones(this.level >= 5 ? 2 : 1);
     }
@@ -324,7 +327,7 @@ export class Heist {
   }
 
   private updateDoors(dt: number): void {
-    for (const door of DOORS) {
+    for (const door of this.location.doors) {
       if (door.closesAt === 0 || this.nav.isDoorClosed(door.id)) continue;
       if (this.level < door.closesAt) continue;
       const left = this.shutters.get(door.id);
@@ -362,7 +365,7 @@ export class Heist {
   private updateCameras(dt: number): void {
     const i = this.level - 1;
     for (const camera of this.cameras) {
-      camera.range = CAMERA.range[i] * this.sightScale;
+      camera.range = CAMERA.range[i] * this.sightScale * (camera.def.reach ?? 1);
       camera.sees = false;
       if (!camera.active || this.jamLeft > 0) continue;
       sweepPhase.set(camera, (sweepPhase.get(camera) ?? camera.def.phase) + dt * CAMERA.sweepSpeed[i] * this.shift.sweepMultiplier);
@@ -594,7 +597,7 @@ export class Heist {
   private detect(source: string): void {
     this.detections++;
     this.alarmLeft = EXPOSURE.alarmDuration;
-    this.events.push({ type: 'spotted', source, place: roomAt(this.player.position)?.name ?? 'THE MUSEUM' });
+    this.events.push({ type: 'spotted', source, place: roomAt(this.location, this.player.position)?.name ?? this.location.name });
     this.summonDrones(1);
   }
 

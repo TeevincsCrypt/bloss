@@ -12,11 +12,14 @@ import type { HeistResult } from '../core/heist.js';
 import type { Progression, SaveData } from '../core/progression.js';
 import type { UpgradeId } from '../core/tuning.js';
 
-export type ScreenId = 'loading' | 'title' | 'playing' | 'paused' | 'result';
+export type ScreenId = 'loading' | 'title' | 'cinematic' | 'playing' | 'paused' | 'result';
 type PanelId = 'how' | 'upgrades' | 'credits';
 
 export interface UiEvents {
-  onPlay(shift: number): void;
+  /** `again` when the same run is only being restarted. */
+  onPlay(shift: number, again: boolean): void;
+  onIntro(): void;
+  onSkip(): void;
   onResume(): void;
   onMenu(): void;
   onBuy(id: UpgradeId): boolean;
@@ -46,6 +49,9 @@ export class GameUi {
   private readonly records = el('div', 'records');
   private readonly shop = el('div', 'shop');
   private readonly shopPurse = el('div', 'purse');
+  private readonly placeCard = el('div', 'place');
+  private readonly filmLogo = el('div', 'filmlogo', el('div', 'logo', 'BLOSS'), el('div', 'tagline', 'The greedier you get, the harder it gets.'));
+  private readonly subtitle = el('p', 'subtitle');
   private readonly resultCard = el('div', 'card result plate');
   private readonly touch = el('div', 'touch');
   private readonly pauseButton: HTMLButtonElement;
@@ -67,24 +73,25 @@ export class GameUi {
     this.next = button('›', '', click(() => this.chooseShift(1)));
     this.previous.setAttribute('aria-label', 'Previous shift');
     this.next.setAttribute('aria-label', 'Next shift');
-    this.playButton = button('PLAY', 'primary', click(() => events.onPlay(this.shift)));
+    this.playButton = button('PLAY', 'primary', click(() => events.onPlay(this.shift, false)));
     const title = el('div', 'screen title',
       el('h1', 'logo', 'BLOSS'),
       el('p', 'tagline', 'The greedier you get, the harder it gets.'),
       el('div', 'shift plate', this.previous, el('div', '', this.shiftName, this.shiftBlurb), this.next),
-      el('div', 'menu', this.playButton, button('HOW TO PLAY', '', open('how')), button('UPGRADES', '', open('upgrades')), button('CREDITS', '', open('credits'))),
+      el('div', 'menu', this.playButton, button('HOW TO PLAY', '', open('how')), button('UPGRADES', '', open('upgrades')), button('WATCH INTRO', '', click(() => events.onIntro())), button('CREDITS', '', open('credits'))),
       this.records);
 
     // Pause
     const paused = el('div', 'screen modal', el('div', 'card plate',
       el('h2', '', 'PAUSED'),
-      el('div', 'row', button('RESUME', 'primary', click(() => events.onResume())), button('RESTART HEIST', 'secondary', click(() => events.onPlay(this.shift))),
+      el('div', 'row', button('RESUME', 'primary', click(() => events.onResume())), button('RESTART HEIST', 'secondary', click(() => events.onPlay(this.shift, true))),
         button('CONTROLS', 'secondary', open('how')), button('MAIN MENU', 'secondary', click(() => events.onMenu()))),
       this.buildSettings()));
 
     this.screens = {
-      loading: el('div', 'loading', el('div', 'logo', 'BLOSS'), el('div', 'label', 'CASING THE MUSEUM...')),
+      loading: el('div', 'loading', el('div', 'logo', 'BLOSS'), el('div', 'label', 'CASING THE CITY...')),
       title, paused,
+      cinematic: el('div', 'cinematic', el('i', 'bar-top'), el('i', 'bar-bottom'), this.placeCard, this.filmLogo, this.subtitle, el('div', 'skip label', this.isTouch ? 'TAP TO SKIP' : 'SPACE OR CLICK TO SKIP')),
       result: el('div', 'screen modal', this.resultCard),
     };
     this.panels = { how: this.buildHow(), upgrades: this.buildUpgrades(), credits: this.buildCredits() };
@@ -112,6 +119,7 @@ export class GameUi {
     this.root.append(this.hud.root, ...Object.values(this.screens), ...Object.values(this.panels), this.fade);
     for (const panel of Object.values(this.panels)) panel.hidden = true;
     this.applyTouch();
+    window.addEventListener('pointerdown', this.pressed);
     this.coarse?.addEventListener('change', this.applyTouch);
     this.refreshTitle();
     this.show('loading');
@@ -125,6 +133,7 @@ export class GameUi {
   }
 
   public destroy(): void {
+    window.removeEventListener('pointerdown', this.pressed);
     this.coarse?.removeEventListener('change', this.applyTouch);
     this.root.remove();
     this.style.remove();
@@ -149,6 +158,32 @@ export class GameUi {
     if (screen === 'title') this.refreshTitle();
   }
 
+  // ---------------------------------------------------------------- films
+
+  /** Takes down the captions for a new shot. The subtitle stays: a line may run across a cut. */
+  public clearFilm(): void {
+    for (const node of [this.placeCard, this.filmLogo]) setHidden(node, true);
+  }
+
+  public showPlace(district: string, name: string, goal: string): void {
+    this.placeCard.replaceChildren(el('div', 'label', district), el('b', 'display', name), el('p', '', goal));
+    setHidden(this.placeCard, false);
+  }
+
+  public showLogo(): void {
+    this.clearFilm();
+    setHidden(this.filmLogo, false);
+  }
+
+  /** What the thief is saying. An empty line clears it. */
+  public say(text: string): void {
+    setText(this.subtitle, text);
+    setHidden(this.subtitle, text === '');
+  }
+
+  /** The mouse may be locked to the game, so a press anywhere counts. */
+  private readonly pressed = (): void => { if (this.current === 'cinematic') this.events.onSkip(); };
+
   public setFade(opacity: number): void { setVar(this.fade, '--o', String(opacity)); }
 
   public setJammer(available: boolean): void { this.jamButton.style.visibility = available ? 'visible' : 'hidden'; }
@@ -164,7 +199,7 @@ export class GameUi {
     card.classList.toggle('failed', !result.success);
     const stat = (label: string, value: string): HTMLElement => el('div', '', el('span', 'label', label), el('b', '', value));
     const time = clock(result.time);
-    const again = button(result.success ? 'STEAL AGAIN' : 'TRY AGAIN', 'primary', () => { events.onClick(); events.onPlay(unlocked ?? this.shift); });
+    const again = button(result.success ? 'STEAL AGAIN' : 'TRY AGAIN', 'primary', () => { events.onClick(); events.onPlay(unlocked ?? this.shift, unlocked === null); });
     const row = el('div', 'row', again, button('UPGRADES', 'secondary', () => { events.onClick(); this.openPanel('upgrades'); }), button('MAIN MENU', 'secondary', () => { events.onClick(); events.onMenu(); }));
     if (result.success) {
       const badges = [result.perfect && 'PERFECT HEIST', result.finalSecond && 'FINAL SECOND', result.impossible && 'IMPOSSIBLE HAUL', result.gotRelic && 'BLOSS RELIC STOLEN',
@@ -248,6 +283,7 @@ export class GameUi {
     const rule = (strong: string, rest: string): HTMLElement => el('li', '', el('b', '', strong), ` ${rest}`);
     return this.panel('HOW TO PLAY',
       el('ul', 'rules',
+        rule('Four places to rob.', 'Break out of prison, then hit the street, the harbour and the BLOSS Museum.'),
         rule('Steal.', 'Walk up to a case and press E. Everything you take fills the Greed Meter.'),
         rule('Greed wakes security.', 'Each level adds cameras, lasers, drones or shutters. It never goes back down.'),
         rule('Stay out of the light.', 'Cones on the floor show exactly what cameras and drones can see. A full detection bar ends the heist.'),
@@ -283,10 +319,10 @@ export class GameUi {
     return this.panel('CREDITS', el('div', 'about',
       line('BLOSS', 'was made for The Sandbox "Steal a..." Game Jam.'),
       line('Engine:', 'Genesys.js, the engine of The Sandbox Studio.'),
-      line('Museum, drones and voxel artefacts:', 'original models, built in code for this game.'),
+      line('Prison, street, harbour, museum and artefacts:', 'original models, built in code for this game.'),
       line('Thief:', 'original costume on the Genesys mannequin.'),
-      line('Music and sound effects:', 'original, synthesised for this game.'),
-      line('Museum announcer:', 'synthetic voice made with Kokoro-82M (Apache 2.0).'),
+      line('Music, ambience and sound effects:', 'original, synthesised for this game.'),
+      line('Announcer and narrator:', 'synthetic voices made with Kokoro-82M (Apache 2.0).'),
       line('Typefaces:', 'Orbitron and Rajdhani, SIL Open Font License 1.1.'),
       ...Object.values(IMPORTED_MODELS).map(m => line(`${m.title}:`, `${m.source}. ${m.license}`))));
   }

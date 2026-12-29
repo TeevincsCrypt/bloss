@@ -4,7 +4,7 @@
 
 | Status | Features |
 | --- | --- |
-| **Fully implemented** | Five museum areas; thief and controls; 12 artefacts of 8 kinds; bag and weight; Greed Meter and five levels; 11 cameras, 7 lasers, 4 drones, shutter, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; music, effects, announcer; touch controls; model importer |
+| **Fully implemented** | Cinematic intro and arrivals; four places (prison, street, harbour, museum); thief and controls; 42 artefacts of 12 kinds; bag and weight; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer |
 | **Partially implemented** | Gamepad (mapped, untested). Saves (this browser only) |
 | **Needs something from you** | A Meshy-generated model ([MESHY.md](MESHY.md)). Upload and publishing. Online leaderboards (boards are created in the Studio) |
 | **Not implemented** | Human guards (optional in the brief). Store and payments. ElevenLabs and Suno audio (the game has its own finished audio) |
@@ -24,7 +24,7 @@
 
 **Name:** BLOSS
 
-**Description:** Rob a futuristic museum, and get out before your own greed locks the doors. Every artefact you steal wakes more cameras, lasers and drones, and the Relic wakes them all.
+**Description:** Break out of prison, then rob the city on your way to the one prize you never got. Everything you steal wakes more cameras, lasers and drones. Get out before your own greed locks the doors.
 
 **Tags:** `stealth`, `heist`, `action`, `arcade`, `single-player`
 
@@ -37,16 +37,18 @@ The rules allow controls, session length and up to three features. Judges give a
 > **Controls:** WASD, mouse, E to steal and escape, Shift to sprint, Space to jump floor lasers, G to drop your cheapest item.
 > **Session:** 1 to 4 minutes a heist.
 > **1. The Greed Meter is the difficulty setting.** Every theft wakes real security: cameras, then lasers and shutters, then drones, then lockdown.
-> **2. The BLOSS Relic** in the Royal Vault forces total lockdown the moment you lift it, with 80 seconds left at most.
+> **2. Four places, one story.** A film opens in Cell 117 and hands you the thief as the door slides open. Then a neon street, a cargo ship and the BLOSS Museum, where lifting the Relic means total lockdown. Any key skips a film.
 > **3. Loot has weight.** A full bag slows you by 30%.
+
+The museum opens after three escapes, so a five-minute judge may only reach the street.
 
 *Add a line about the Meshy model only once one is in the game.*
 
 ## Promotion
 
-`docs/screenshots/` holds six 1920 x 1080 images. They were staged in the running game, and nothing was painted on. Best order: `05-lockdown`, `04-bloss-relic`, `06-extraction`, `02-gallery`, `03-diamond-chamber`, `01-title`.
+`docs/screenshots/` holds ten 1920 x 1080 images. They were staged in the running game, and nothing was painted on. Best order: `08-neon-street`, `05-lockdown`, `09-pier-9`, `04-bloss-relic`, `07-intro-cell-117`, `10-prison-yard`, then the rest.
 
-For a 20-second clip, record one heist: quiet gallery, one coin, the Relic lifting, the room turning red, the pad countdown. End on the results screen. Caption: "I'll just steal one thing."
+For a 20-second clip, record the cell door opening, one theft on the street, the Relic lifting, the room turning red, the pad countdown. End on the results screen. Caption: "I'll just steal one thing."
 
 ## Selling things later
 

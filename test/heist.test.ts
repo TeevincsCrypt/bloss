@@ -1,10 +1,10 @@
 import QUnit from 'qunit';
 
-import { CAMERAS, DOORS, DRONES, EXHIBITS, PAD, SPAWN } from '../src/core/layout.js';
 import { Heist, levelForGreed } from '../src/core/heist.js';
+import { LOCATIONS } from '../src/core/locations/index.js';
 import { Nav } from '../src/core/nav.js';
 import { newSave, parseSave, Progression } from '../src/core/progression.js';
-import { UPGRADES } from '../src/core/tuning.js';
+import { SHIFTS, UPGRADES } from '../src/core/tuning.js';
 
 import { playBot } from './bot.js';
 
@@ -13,7 +13,10 @@ import type { Vec2 } from '../src/core/layout.js';
 import type { UpgradeId } from '../src/core/tuning.js';
 
 const DT = 1 / 30;
-const make = (upgrades: Partial<UpgradeLevels> = {}, shift = 0): Heist => new Heist(shift, { ...newSave().upgrades, ...upgrades });
+const MUSEUM = LOCATIONS.museum;
+const { pad: PAD, spawn: SPAWN } = MUSEUM;
+/** The rules are tested in the museum, whichever shift's difficulty is asked for. */
+const make = (upgrades: Partial<UpgradeLevels> = {}, shift = 0): Heist => new Heist(shift, { ...newSave().upgrades, ...upgrades }, MUSEUM);
 
 function run(heist: Heist, position: Vec2, seconds: number, extra: { feet?: number; sprinting?: boolean } = {}): HeistEvent[] {
   const events: HeistEvent[] = [];
@@ -43,25 +46,51 @@ function steal(heist: Heist, id: string): HeistEvent[] {
 
 QUnit.module('map');
 
-QUnit.test('every artefact and the pad can be reached at every security level', assert => {
-  for (const level of [1, 3, 5]) {
-    const nav = new Nav();
-    for (const door of DOORS) if (door.closesAt > 0 && level >= door.closesAt) nav.setDoorClosed(door.id, true);
-    for (const e of EXHIBITS) {
-      assert.true(nav.reachable(SPAWN, e), `${e.id} from the lobby at level ${level}`);
-      assert.true(nav.reachable(e, PAD), `pad from ${e.id} at level ${level}`);
-    }
-  }
-});
+for (const location of Object.values(LOCATIONS)) {
+  const { name, doors, exhibits, drones, cameras, lasers, spawn, pad } = location;
 
-QUnit.test('drone routes are open and the spawn is not watched', assert => {
-  const nav = new Nav();
-  for (const drone of DRONES) for (const p of drone.path) assert.true(nav.reachable(p, SPAWN), drone.id);
-  const heist = make();
-  const events = run(heist, SPAWN, 30);
-  assert.strictEqual(heist.exposure, 0);
-  assert.strictEqual(events.length, 0);
-  assert.strictEqual(new Set(CAMERAS.map(c => c.id)).size, CAMERAS.length);
+  QUnit.test(`${name}: every artefact and the pad can be reached at every security level`, assert => {
+    for (const level of [1, 3, 5]) {
+      const nav = new Nav(location);
+      for (const door of doors) if (door.closesAt > 0 && level >= door.closesAt) nav.setDoorClosed(door.id, true);
+      const home = nav.fieldTo(spawn);
+      const out = nav.fieldTo(pad);
+      assert.true(nav.stepsLeft(home, pad) > 60, `the pad is a walk from the start at level ${level}`);
+      for (const e of exhibits) {
+        assert.true(nav.stepsLeft(home, e) >= 0, `${e.id} from the start at level ${level}`);
+        assert.true(nav.stepsLeft(out, e) >= 0, `pad from ${e.id} at level ${level}`);
+      }
+    }
+  });
+
+  QUnit.test(`${name}: drone routes are open, the start is not watched, and everything stands inside its room`, assert => {
+    const nav = new Nav(location);
+    for (const drone of drones) {
+      for (const p of drone.path) assert.true(nav.reachable(p, spawn), drone.id);
+      assert.false(drone.path.some(p => location.props.some(b => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2)), `${drone.id} does not fly into a prop`);
+    }
+    const heist = new Heist(0, newSave().upgrades, location);
+    const events = run(heist, spawn, 30);
+    assert.strictEqual(heist.exposure, 0);
+    assert.strictEqual(events.length, 0);
+    const ids = [...cameras, ...lasers, ...drones, ...exhibits, ...doors].map(d => d.id);
+    assert.true(new Set(cameras.map(c => c.id)).size === cameras.length && new Set(exhibits.map(e => e.id)).size === exhibits.length && ids.length > 20);
+    assert.strictEqual(drones.length, 4);
+    for (const thing of [...cameras, ...lasers.map(l => ({ ...l, x: (l.x1 + l.x2) / 2, z: (l.z1 + l.z2) / 2 })), ...exhibits]) {
+      const room = location.rooms.find(r => r.id === thing.room)!;
+      assert.true(thing.x > room.minX && thing.x < room.maxX && thing.z > room.minZ && thing.z < room.maxZ, `${thing.id} is in ${thing.room}`);
+    }
+    for (const e of exhibits) {
+      const clash = location.props.find(b => Math.abs(e.x - b.x) < b.w / 2 + 0.6 && Math.abs(e.z - b.z) < b.d / 2 + 0.6);
+      assert.strictEqual(clash, undefined, `${e.id} stands clear`);
+    }
+  });
+}
+
+QUnit.test('the shifts visit every place, and end with the relic', assert => {
+  assert.strictEqual(new Set(SHIFTS.map(s => s.location)).size, 4);
+  assert.strictEqual(SHIFTS[0].location, 'prison');
+  assert.true(LOCATIONS[SHIFTS[SHIFTS.length - 1].location].exhibits.some(e => e.kind === 'relic'));
 });
 
 QUnit.module('greed');
@@ -165,7 +194,7 @@ QUnit.test('standing in a camera view gets you spotted, then caught; pillars hid
   assert.ok(events.some(e => e.type === 'spotted' && e.source === 'CAM 02'));
   assert.false(heist.result!.success);
   assert.ok(heist.result!.reason.includes('CAM'));
-  const nav = new Nav();
+  const nav = new Nav(MUSEUM);
   assert.false(nav.canSee({ x: -13.4, z: 13.4 }, { x: -5.5, z: 6 }), 'behind the pillar');
   assert.true(nav.canSee({ x: -13.4, z: 13.4 }, { x: -9, z: 9 }));
 });
@@ -237,7 +266,7 @@ QUnit.test('a success banks once, a failure takes nothing', assert => {
   const memory = new Map<string, string>();
   const store = { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => { memory.set(k, v); } };
   const progress = new Progression(store);
-  const { result } = playBot(['coin-b'], { careful: true });
+  const { result } = playBot(['coin-b'], { careful: true, location: MUSEUM });
   assert.true(result.success, result.reason);
   const first = progress.bank(result);
   assert.strictEqual(first.unlocked, 1);
@@ -285,7 +314,7 @@ QUnit.test('upgrades cost credits, stop at the cap, and each one changes play', 
 });
 
 QUnit.test('the exit distance still reads true with your back to a wall', assert => {
-  const nav = new Nav();
+  const nav = new Nav(MUSEUM);
   const field = nav.fieldTo(PAD);
   const wall = { x: -15, z: -3.5 };
   assert.ok(nav.stepsLeft(field, wall) > 15, `${nav.stepsLeft(field, wall)} steps from the dock door`);

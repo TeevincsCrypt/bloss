@@ -1,6 +1,8 @@
 /** Every gameplay number in BLOSS. Units: metres, seconds, credits. No engine imports, so tests and bots can use it. */
 
-export type ArtefactKind = 'coin' | 'necklace' | 'mask' | 'prism' | 'heart' | 'panther' | 'crown' | 'relic';
+import type { LocationId } from './layout.js';
+
+export type ArtefactKind = 'coin' | 'cash' | 'keys' | 'ring' | 'anchor' | 'necklace' | 'mask' | 'prism' | 'heart' | 'panther' | 'crown' | 'relic';
 
 export interface ArtefactDef {
   name: string;
@@ -13,12 +15,16 @@ export interface ArtefactDef {
 
 export const ARTEFACTS: Record<ArtefactKind, ArtefactDef> = {
   coin: { name: 'Ancient Coin', value: 100, greed: 5, weight: 1, stealTime: 0.8, rarity: 'common' },
+  cash: { name: 'Stack of Cash', value: 120, greed: 6, weight: 1, stealTime: 0.8, rarity: 'common' },
   necklace: { name: 'Golden Necklace', value: 150, greed: 8, weight: 1, stealTime: 1.0, rarity: 'common' },
   mask: { name: 'Royal Mask', value: 300, greed: 12, weight: 2, stealTime: 1.4, rarity: 'rare' },
   prism: { name: 'Violet Prism', value: 350, greed: 13, weight: 2, stealTime: 1.5, rarity: 'rare' },
   heart: { name: 'Diamond Heart', value: 500, greed: 18, weight: 3, stealTime: 2.0, rarity: 'epic' },
+  keys: { name: 'Warden\'s Gold Keys', value: 550, greed: 18, weight: 2, stealTime: 2.0, rarity: 'epic' },
+  ring: { name: 'Midnight Ring', value: 700, greed: 22, weight: 2, stealTime: 2.2, rarity: 'epic' },
   panther: { name: 'Golden Panther', value: 750, greed: 25, weight: 5, stealTime: 2.6, rarity: 'epic' },
   crown: { name: 'Royal Crown', value: 1000, greed: 30, weight: 3, stealTime: 2.4, rarity: 'legendary' },
+  anchor: { name: 'Golden Anchor', value: 1100, greed: 32, weight: 6, stealTime: 2.8, rarity: 'legendary' },
   relic: { name: 'BLOSS Relic', value: 2500, greed: 50, weight: 6, stealTime: 3.6, rarity: 'relic' },
 };
 
@@ -99,6 +105,7 @@ export const BONUS = {
 
 export interface ShiftDef {
   name: string;
+  location: LocationId;
   blurb: string;
   valueMultiplier: number;
   fillMultiplier: number;    // camera and drone detection speed
@@ -106,16 +113,16 @@ export interface ShiftDef {
   laserOffset: number;       // lasers act as if security were this many levels higher
   droneOffset: number;
   droneSpeed: number;
-  drones: number;            // how many drones the museum owns this shift
+  drones: number;            // how many drones the place owns this shift
   duration: number;          // s
 }
 
 export const SHIFTS: ShiftDef[] = [
-  { name: 'NIGHT ONE', blurb: 'Beginner security', valueMultiplier: 1, fillMultiplier: 0.7, sweepMultiplier: 0.8, laserOffset: 0, droneOffset: 0, droneSpeed: 0.85, drones: 3, duration: 240 },
-  { name: 'EXTRA EYES', blurb: 'Faster, sharper cameras', valueMultiplier: 1.15, fillMultiplier: 0.9, sweepMultiplier: 1.1, laserOffset: 0, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 230 },
-  { name: 'LIVE WIRES', blurb: 'Lasers wake up one level early', valueMultiplier: 1.35, fillMultiplier: 1.05, sweepMultiplier: 1.15, laserOffset: 1, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 220 },
-  { name: 'GALA NIGHT', blurb: 'Priceless loot, drones wake early', valueMultiplier: 1.75, fillMultiplier: 1.1, sweepMultiplier: 1.2, laserOffset: 1, droneOffset: 1, droneSpeed: 1.03, drones: 4, duration: 210 },
-  { name: 'MAXIMUM SECURITY', blurb: 'Everything. All at once.', valueMultiplier: 2.2, fillMultiplier: 1.2, sweepMultiplier: 1.3, laserOffset: 2, droneOffset: 1, droneSpeed: 1.08, drones: 4, duration: 200 },
+  { name: 'BREAKOUT', location: 'prison', blurb: 'Rob the prison on your way out', valueMultiplier: 1, fillMultiplier: 0.7, sweepMultiplier: 0.8, laserOffset: 0, droneOffset: 0, droneSpeed: 0.8, drones: 3, duration: 240 },
+  { name: 'NEON STREET', location: 'street', blurb: 'A jeweller, a bank, and sharper cameras', valueMultiplier: 1.15, fillMultiplier: 0.9, sweepMultiplier: 1.1, laserOffset: 0, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 230 },
+  { name: 'COLD CARGO', location: 'harbour', blurb: 'A ship full of gold. Lasers wake early', valueMultiplier: 1.35, fillMultiplier: 1.05, sweepMultiplier: 1.15, laserOffset: 1, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 220 },
+  { name: 'GALA NIGHT', location: 'museum', blurb: 'The BLOSS Museum opens its Royal Vault', valueMultiplier: 1.75, fillMultiplier: 1.05, sweepMultiplier: 1.2, laserOffset: 1, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 210 },
+  { name: 'MAXIMUM SECURITY', location: 'museum', blurb: 'Everything. All at once.', valueMultiplier: 2.2, fillMultiplier: 1.2, sweepMultiplier: 1.3, laserOffset: 2, droneOffset: 1, droneSpeed: 1.08, drones: 4, duration: 200 },
 ];
 
 export type UpgradeId = 'boots' | 'cloak' | 'bag' | 'jammer' | 'hands' | 'boost';

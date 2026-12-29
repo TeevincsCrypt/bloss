@@ -1,20 +1,23 @@
-/** The scene node that owns everything drawn in the museum and mirrors the current heist each frame. */
+/** The scene node that owns everything drawn in a place and mirrors the current heist each frame. */
 import * as ENGINE from '@gnsx/genesys.js';
 import * as THREE from 'three';
 
 import { Heist } from '../core/heist.js';
 import { newSave } from '../core/progression.js';
-import { DRONES } from '../core/layout.js';
 
 import { Effects } from './effects.js';
 import { ExhibitsView } from './exhibits-view.js';
-import { buildMuseum, COLOR } from './museum.js';
+import { COLOR } from './palette.js';
+import { LOOKS } from './places/index.js';
+import { Rain } from './rain.js';
 import { SecurityView } from './security-view.js';
 import { createMaterials } from './voxels.js';
 
+import type { LocationId } from '../core/layout.js';
+import type { PlaceLook, PlaceScene } from './kit.js';
 import type { Materials } from './voxels.js';
 
-/** Mood per security level: neon colour, how far the room lights turn towards it, and how bright they are. */
+/** Mood per security level: neon colour, how far the room lights turn towards it, and how bright they are. Level 1 is the place's own. */
 const MOOD: { neon: number; blend: number; power: number }[] = [
   { neon: COLOR.violet, blend: 0, power: 1 },
   { neon: 0xb04dff, blend: 0.2, power: 0.95 },
@@ -23,22 +26,32 @@ const MOOD: { neon: number; blend: number; power: number }[] = [
   { neon: COLOR.red, blend: 0.85, power: 0.8 },
 ];
 
-const ROOM_LIGHTS: [number, number, number, number, number, number][] = [
-  // x, y, z, colour, intensity, reach
-  [0, 4.6, 26, 0xffc98a, 60, 17], [0, 4.4, 17.5, 0x9a6bff, 45, 13], [-7, 4.8, 9, 0xffc070, 55, 17], [7, 4.8, -5, 0xffc070, 55, 17],
-  [24, 4.8, 3, 0x9ad0ff, 85, 22], [5, 4.4, -28, 0xb27aff, 60, 20], [-7, 4.8, -20, 0xffb060, 60, 18], [18, 4.8, -22, 0xffb060, 55, 17], [-25, 4.6, -5, 0x7dffc8, 85, 22],
-];
+interface Place { look: PlaceLook; scene: PlaceScene; group: THREE.Group; exhibits: ExhibitsView; security: SecurityView; effects: Effects }
 
 @ENGINE.GameClass()
-export class MuseumStage extends ENGINE.ThreeObjectNode {
+export class HeistStage extends ENGINE.ThreeObjectNode {
   public heist: Heist = new Heist(0, newSave().upgrades);
   /** World position of the thief, or of nobody on the title screen. */
   public readonly player = new THREE.Vector3(0, -50, 0);
+  /** What the camera is looking at when that is not the thief. */
+  public readonly focus = new THREE.Vector3();
+  /** 0 to 1: how much of the mains is on. The opening cuts it. */
+  private mains = 1;
+  /** Seconds since the mains failed, or -1 while they work. */
+  private darkFor = -1;
+  /** Seconds of lightning left. */
+  public lightning = 0;
+  /** 0 is shut, 1 is open. */
+  private cellDoor = 1;
+  private cellTarget = 1;
 
+  private readonly root = new THREE.Group();
+  private readonly places = new Map<LocationId, Place>();
   private materials: Materials | null = null;
-  private exhibits: ExhibitsView | null = null;
-  private security: SecurityView | null = null;
-  private effects: Effects | null = null;
+  private place: Place | null = null;
+  private readonly rain = new Rain();
+  private readonly ambient = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
+  private readonly key = new THREE.DirectionalLight(0xffffff, 1);
   private lights: { light: THREE.PointLight; base: THREE.Color; power: number }[] = [];
   private time = 0;
   private readonly neon = new THREE.Color(COLOR.violet);
@@ -49,64 +62,127 @@ export class MuseumStage extends ENGINE.ThreeObjectNode {
 
   public show(heist: Heist): void {
     this.heist = heist;
-    this.exhibits?.reset();
+    if (this.materials) this.enter(heist.location.id);
+    this.place?.exhibits.reset();
+  }
+
+  /** Light and an open cell, for play; or a locked cell, for the films that open it. */
+  public setCell(open: boolean): void {
+    this.cellDoor = this.cellTarget = open ? 1 : 0;
+    this.mains = 1;
+    this.darkFor = -1;
+  }
+
+  public openCell(): void { this.cellTarget = 1; }
+  public cutPower(): void { this.darkFor = 0; }
+  public restorePower(): void { this.darkFor = -1; }
+
+  /** Builds a place before anyone goes there, so that arriving is instant. */
+  public prepare(heist: Heist): void {
+    if (this.materials) this.placeFor(heist).group.visible = heist.location.id === this.heist.location.id;
   }
 
   public burstAt(exhibitId: string, hex: number, big: boolean): void {
-    if (this.exhibits) this.effects?.burst(this.exhibits.positionOf(exhibitId, this.scratch), hex, big ? 60 : 24, big ? 4.6 : 2.8);
+    if (this.place) this.place.effects.burst(this.place.exhibits.positionOf(exhibitId, this.scratch), hex, big ? 60 : 24, big ? 4.6 : 2.8);
   }
 
   public shockwave(hex: number, reach: number): void {
-    this.effects?.shockwave(this.player, hex, reach);
+    this.place?.effects.shockwave(this.player, hex, reach);
   }
 
   protected override buildObject(): THREE.Object3D {
-    const root = new THREE.Group();
-    const materials = createMaterials();
-    this.materials = materials;
-    this.exhibits = new ExhibitsView(this.heist, materials);
-    this.security = new SecurityView(this.heist, DRONES.length, materials);
-    this.effects = new Effects(materials);
-    root.add(buildMuseum(materials), this.exhibits.root, this.security.root, this.effects.root);
-
-    root.add(new THREE.HemisphereLight(0xc4b4ff, 0x4a3860, 2.7));
-    const key = new THREE.DirectionalLight(0xdfd2ff, 2.1);
+    const { root, key } = this;
+    this.materials = createMaterials();
     key.position.set(14, 30, 12);
     key.target.position.set(1, 0, -1);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
-    Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 70 });
+    Object.assign(key.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 75 });
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.05;
-    root.add(key, key.target);
-    this.lights = ROOM_LIGHTS.map(([x, y, z, hex, intensity, reach]) => {
-      const light = new THREE.PointLight(hex, intensity, reach, 1.6);
-      light.position.set(x, y, z);
+    root.add(this.ambient, key, key.target, this.rain.mesh);
+    this.lights = LOOKS.museum.lights.map(() => {
+      const light = new THREE.PointLight(0xffffff, 1, 10, 1.6);
       root.add(light);
-      return { light, base: new THREE.Color(hex), power: intensity };
+      return { light, base: new THREE.Color(), power: 1 };
     });
+    this.enter(this.heist.location.id);
     return root;
   }
 
+  private placeFor(heist: Heist): Place {
+    const { id } = heist.location;
+    const known = this.places.get(id);
+    if (known) return known;
+    const materials = this.materials!;
+    const look = LOOKS[id];
+    const group = new THREE.Group();
+    const place: Place = {
+      look, group, scene: look.build(materials), exhibits: new ExhibitsView(heist, materials), security: new SecurityView(heist, materials), effects: new Effects(materials, heist.location.pad),
+    };
+    group.add(place.scene.root, place.exhibits.root, place.security.root, place.effects.root);
+    this.places.set(id, place);
+    this.root.add(group);
+    return place;
+  }
+
+  private enter(id: LocationId): void {
+    const place = this.placeFor(this.heist);
+    if (place === this.place) return;
+    this.place = place;
+    for (const [other, { group }] of this.places) group.visible = other === id;
+    const { sky, lights, neon, rain } = place.look;
+    this.ambient.color.setHex(sky.above);
+    this.ambient.groundColor.setHex(sky.below);
+    this.key.color.setHex(sky.moon);
+    this.lights.forEach((entry, i) => {
+      const [x, y, z, hex, intensity, reach] = lights[i];
+      entry.light.position.set(x, y, z);
+      entry.light.distance = reach;
+      entry.base.setHex(hex);
+      entry.power = intensity;
+    });
+    this.neon.setHex(neon);
+    this.blend = 0;
+    this.power = 1;
+    this.rain.mesh.visible = rain === true;
+  }
+
   protected override updateObject(_object: THREE.Object3D, dt: number): void {
+    const { heist, place } = this;
+    if (!place) return;
     this.time += dt;
-    const { heist, time } = this;
-    this.exhibits?.update(heist, this.player, dt, time);
-    this.security?.update(heist, dt, time);
-    this.effects?.update(heist, dt, time);
+    const { time } = this;
+    this.cellDoor += Math.min(dt * 1.1, Math.max(-dt * 1.1, this.cellTarget - this.cellDoor));
+    if (this.darkFor < 0) this.mains = Math.min(1, this.mains + dt * 0.45);
+    else {
+      this.darkFor += dt;
+      this.mains = this.darkFor < 0.75 ? Math.sin(this.darkFor * 47) > 0.1 ? 0.8 : 0.1 : 0;
+    }
+    const { sky } = place.look;
+    place.exhibits.update(heist, this.player, dt, time);
+    place.security.update(heist, dt, time);
+    place.effects.update(heist, dt, time);
+    place.scene.animate?.(time);
+    if (place.scene.cellDoor) place.scene.cellDoor.position.x = this.cellDoor * 2.5;
+    if (this.rain.mesh.visible) this.rain.update(heist.location, this.player.y > -10 ? this.player : this.focus, dt);
 
     const mood = MOOD[heist.level - 1];
     const ease = Math.min(1, dt * 2.2);
-    this.neon.lerp(this.wanted.setHex(mood.neon), ease);
+    this.neon.lerp(this.wanted.setHex(heist.level === 1 ? place.look.neon : mood.neon), ease);
     this.blend += (mood.blend - this.blend) * ease;
     this.power += (mood.power - this.power) * ease;
+    this.lightning = Math.max(0, this.lightning - dt);
+    const flash = this.lightning > 0 && Math.sin(time * 55) > -0.3 ? 4 * this.lightning : 0;
+    this.ambient.intensity = sky.ambient * (0.25 + 0.75 * this.mains) + flash;
+    this.key.intensity = sky.moonPower + flash * 2;
     const jammed = heist.jamLeft > 0;
     const alarm = heist.alarmLeft > 0 || heist.level >= 5;
     const pulse = jammed ? 0.35 + Math.sin(time * 9) * 0.1 : alarm ? 0.65 + Math.sin(time * 6) * 0.35 : 1;
-    this.materials?.accent.color.copy(this.neon).multiplyScalar(1.5 * pulse);
+    this.materials?.accent.color.copy(this.neon).multiplyScalar(1.5 * pulse * (0.08 + 0.92 * this.mains));
     for (const { light, base, power } of this.lights) {
       light.color.copy(base).lerp(this.neon, this.blend);
-      light.intensity = power * this.power * (jammed ? 0.4 : alarm ? 0.8 + pulse * 0.35 : 1);
+      light.intensity = power * this.power * this.mains * (jammed ? 0.4 : alarm ? 0.8 + pulse * 0.35 : 1);
     }
   }
 }

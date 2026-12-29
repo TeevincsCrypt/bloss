@@ -1,13 +1,9 @@
 /** Sight lines and grid pathing over the floor plan. No engine imports. */
-import { buildWalls, caseBoxes, DOORS, doorBox, PROPS, ROOMS, SIGHT_HEIGHT } from './layout.js';
+import { buildWalls, caseBoxes, doorBox, SIGHT_HEIGHT } from './layout.js';
 
-import type { Box, Vec2 } from './layout.js';
+import type { Box, Location, Vec2 } from './layout.js';
 
-const MIN_X = Math.min(...ROOMS.map(r => r.minX)) - 1;
-const MIN_Z = Math.min(...ROOMS.map(r => r.minZ)) - 1;
 const CELL = 0.5;
-const COLS = Math.ceil((Math.max(...ROOMS.map(r => r.maxX)) + 1 - MIN_X) / CELL);
-const ROWS = Math.ceil((Math.max(...ROOMS.map(r => r.maxZ)) + 1 - MIN_Z) / CELL);
 const CLEARANCE = 0.5;
 
 const STEPS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -37,30 +33,58 @@ export function segmentHitsBox(a: Vec2, b: Vec2, box: Box, pad = 0): boolean {
 
 export type DistanceField = Int32Array;
 
+interface Ground { solids: Box[]; sightBlockers: Box[]; minX: number; minZ: number; cols: number; rows: number; blocked: Uint8Array }
+
+/** The parts that never change are worked out once per place, so starting a heist is quick. */
+const grounds = new WeakMap<Location, Ground>();
+
+function groundOf(location: Location): Ground {
+  const known = grounds.get(location);
+  if (known) return known;
+  const { rooms } = location;
+  const solids = [...buildWalls(location), ...location.props, ...caseBoxes(location)];
+  const minX = Math.min(...rooms.map(r => r.minX)) - 1;
+  const minZ = Math.min(...rooms.map(r => r.minZ)) - 1;
+  const cols = Math.ceil((Math.max(...rooms.map(r => r.maxX)) + 1 - minX) / CELL);
+  const rows = Math.ceil((Math.max(...rooms.map(r => r.maxZ)) + 1 - minZ) / CELL);
+  const ground: Ground = { solids, sightBlockers: solids.filter(b => b.h >= SIGHT_HEIGHT && !b.open), minX, minZ, cols, rows, blocked: new Uint8Array(cols * rows) };
+  for (let i = 0; i < ground.blocked.length; i++) {
+    const p = centreOf(ground, i);
+    if (!rooms.some(r => p.x > r.minX - 0.1 && p.x < r.maxX + 0.1 && p.z > r.minZ - 0.1 && p.z < r.maxZ + 0.1)) ground.blocked[i] = 1;
+  }
+  stamp(ground, ground.blocked, solids);
+  grounds.set(location, ground);
+  return ground;
+}
+
+function centreOf(ground: Ground, cell: number): Vec2 {
+  return { x: ground.minX + (cell % ground.cols + 0.5) * CELL, z: ground.minZ + (Math.floor(cell / ground.cols) + 0.5) * CELL };
+}
+
+function stamp(ground: Ground, grid: Uint8Array, boxes: Box[]): void {
+  for (let i = 0; i < grid.length; i++) {
+    const p = centreOf(ground, i);
+    if (boxes.some(b => Math.abs(p.x - b.x) < b.w / 2 + CLEARANCE && Math.abs(p.z - b.z) < b.d / 2 + CLEARANCE)) grid[i] = 1;
+  }
+}
+
 export class Nav {
-  /** Everything solid that never moves. */
-  public readonly solids: Box[] = [...buildWalls(), ...PROPS, ...caseBoxes()];
-  private readonly sightBlockers = this.solids.filter(b => b.h >= SIGHT_HEIGHT);
+  private readonly ground: Ground;
   private readonly closedDoors = new Set<string>();
-  private readonly staticBlocked = new Uint8Array(COLS * ROWS);
-  private blocked = new Uint8Array(COLS * ROWS);
+  private blocked: Uint8Array;
   /** Goes up each time a door changes, so cached fields know they are stale. */
   public version = 0;
 
-  constructor() {
-    this.stamp(this.staticBlocked, this.solids);
-    for (let i = 0; i < this.staticBlocked.length; i++) {
-      const p = this.centre(i);
-      if (!ROOMS.some(r => p.x > r.minX - 0.1 && p.x < r.maxX + 0.1 && p.z > r.minZ - 0.1 && p.z < r.maxZ + 0.1)) this.staticBlocked[i] = 1;
-    }
-    this.blocked = this.staticBlocked.slice();
+  constructor(private readonly location: Location) {
+    this.ground = groundOf(location);
+    this.blocked = this.ground.blocked;
   }
 
   public setDoorClosed(id: string, closed: boolean): void {
     if (this.closedDoors.has(id) === closed) return;
     if (closed) this.closedDoors.add(id); else this.closedDoors.delete(id);
-    this.blocked = this.staticBlocked.slice();
-    this.stamp(this.blocked, this.doorBoxes());
+    this.blocked = this.ground.blocked.slice();
+    stamp(this.ground, this.blocked, this.doorBoxes());
     this.version++;
   }
 
@@ -69,7 +93,7 @@ export class Nav {
   }
 
   public canSee(a: Vec2, b: Vec2): boolean {
-    return !this.sightBlockers.some(box => segmentHitsBox(a, b, box)) && !this.doorBoxes().some(box => segmentHitsBox(a, b, box));
+    return !this.ground.sightBlockers.some(box => segmentHitsBox(a, b, box)) && !this.doorBoxes().some(box => segmentHitsBox(a, b, box));
   }
 
   /** Metres from `a` along a unit direction before a wall or tall prop, at most `max`. Used to draw view cones. */
@@ -87,15 +111,15 @@ export class Nav {
 
   /** Steps from every reachable cell to the target; -1 where there is no route. */
   public fieldTo(target: Vec2): DistanceField {
-    const field = new Int32Array(COLS * ROWS).fill(-1);
+    const field = new Int32Array(this.ground.cols * this.ground.rows).fill(-1);
     const start = this.nearestOpen(target);
     if (start < 0) return field;
     const queue = [start];
     field[start] = 0;
     for (let head = 0; head < queue.length; head++) {
       const cell = queue[head];
-      const cx = cell % COLS;
-      const cz = Math.floor(cell / COLS);
+      const cx = cell % this.ground.cols;
+      const cz = Math.floor(cell / this.ground.cols);
       for (const [dx, dz] of STEPS) {
         const next = this.open(cx, cz, dx, dz);
         if (next >= 0 && field[next] < 0) {
@@ -111,8 +135,8 @@ export class Nav {
   public direction(field: DistanceField, from: Vec2): Vec2 | null {
     const cell = this.nearestOpen(from);
     if (cell < 0 || field[cell] <= 0) return null;
-    const cx = cell % COLS;
-    const cz = Math.floor(cell / COLS);
+    const cx = cell % this.ground.cols;
+    const cz = Math.floor(cell / this.ground.cols);
     let best = -1;
     let bestScore = field[cell] + 0.5;
     for (const [dx, dz] of STEPS) {
@@ -142,46 +166,39 @@ export class Nav {
   }
 
   private doorBoxes(): Box[] {
-    return DOORS.filter(d => this.closedDoors.has(d.id)).map(doorBox);
+    return this.location.doors.filter(d => this.closedDoors.has(d.id)).map(doorBox);
   }
 
   private open(cx: number, cz: number, dx: number, dz: number): number {
     const x = cx + dx;
     const z = cz + dz;
-    if (x < 0 || z < 0 || x >= COLS || z >= ROWS || this.blocked[z * COLS + x]) return -1;
-    if (dx !== 0 && dz !== 0 && (this.blocked[cz * COLS + x] || this.blocked[z * COLS + cx])) return -1;
-    return z * COLS + x;
+    if (x < 0 || z < 0 || x >= this.ground.cols || z >= this.ground.rows || this.blocked[z * this.ground.cols + x]) return -1;
+    if (dx !== 0 && dz !== 0 && (this.blocked[cz * this.ground.cols + x] || this.blocked[z * this.ground.cols + cx])) return -1;
+    return z * this.ground.cols + x;
   }
 
   private centre(cell: number): Vec2 {
-    return { x: MIN_X + (cell % COLS + 0.5) * CELL, z: MIN_Z + (Math.floor(cell / COLS) + 0.5) * CELL };
+    return centreOf(this.ground, cell);
   }
 
   private nearestOpen(p: Vec2): number {
-    const cx = Math.floor((p.x - MIN_X) / CELL);
-    const cz = Math.floor((p.z - MIN_Z) / CELL);
+    const cx = Math.floor((p.x - this.ground.minX) / CELL);
+    const cz = Math.floor((p.z - this.ground.minZ) / CELL);
     let best = -1;
     let bestDistance = Infinity;
     for (let dz = -4; dz <= 4; dz++) {
       for (let dx = -4; dx <= 4; dx++) {
         const x = cx + dx;
         const z = cz + dz;
-        if (x < 0 || z < 0 || x >= COLS || z >= ROWS || this.blocked[z * COLS + x]) continue;
-        const c = this.centre(z * COLS + x);
+        if (x < 0 || z < 0 || x >= this.ground.cols || z >= this.ground.rows || this.blocked[z * this.ground.cols + x]) continue;
+        const c = this.centre(z * this.ground.cols + x);
         const distance = (c.x - p.x) ** 2 + (c.z - p.z) ** 2;
         if (distance < bestDistance) {
           bestDistance = distance;
-          best = z * COLS + x;
+          best = z * this.ground.cols + x;
         }
       }
     }
     return best;
-  }
-
-  private stamp(grid: Uint8Array, boxes: Box[]): void {
-    for (let i = 0; i < grid.length; i++) {
-      const p = this.centre(i);
-      if (boxes.some(b => Math.abs(p.x - b.x) < b.w / 2 + CLEARANCE && Math.abs(p.z - b.z) < b.d / 2 + CLEARANCE)) grid[i] = 1;
-    }
   }
 }

@@ -1,18 +1,18 @@
 /** A simple thief that plays the real simulation, used to check balance. */
-import { PAD, SPAWN } from '../src/core/layout.js';
 import { Heist } from '../src/core/heist.js';
 import { newSave } from '../src/core/progression.js';
 import { CAMERA, PLAYER } from '../src/core/tuning.js';
 
 import type { HeistEvent, HeistResult, UpgradeLevels } from '../src/core/heist.js';
-import type { Vec2 } from '../src/core/layout.js';
+import type { Location, Vec2 } from '../src/core/layout.js';
 
-export interface BotOptions { careful: boolean; shift?: number; upgrades?: Partial<UpgradeLevels>; delay?: number; onStep?: (heist: Heist, position: Vec2, time: number) => void }
+export interface BotOptions { careful: boolean; shift?: number; location?: Location; upgrades?: Partial<UpgradeLevels>; delay?: number; onStep?: (heist: Heist, position: Vec2, time: number) => void }
 
 const DT = 1 / 30;
 
 export function playBot(targets: string[], options: BotOptions): { result: HeistResult; events: HeistEvent[]; heist: Heist } {
-  const heist = new Heist(options.shift ?? 0, { ...newSave().upgrades, ...options.upgrades });
+  const heist = new Heist(options.shift ?? 0, { ...newSave().upgrades, ...options.upgrades }, options.location);
+  const { spawn: SPAWN, pad: PAD } = heist.location;
   const position: Vec2 = { ...SPAWN };
   const events: HeistEvent[] = [];
   let feet = 0;
@@ -25,8 +25,11 @@ export function playBot(targets: string[], options: BotOptions): { result: Heist
   let goal: Vec2 = PAD;
   let route: Vec2[] = [];
   let routeAge = Infinity;
+  let landmark: Vec2 = { ...SPAWN };
+  let lingering = 0;
   const follow = (): Vec2 | null => {
-    if (routeAge > 0.35) {
+    // Two equally good ways round can swap places as a camera turns. After dithering for a while, commit to one.
+    if (routeAge > (lingering > 4 ? 2.5 : 0.35)) {
       route = plan(heist, field, position, goal);
       routeAge = 0;
     }
@@ -41,6 +44,11 @@ export function playBot(targets: string[], options: BotOptions): { result: Heist
     const target = queue.length > 0 ? heist.exhibits.find(e => e.def.id === queue[0])! : null;
     goal = target ? target.position : PAD;
     routeAge += DT;
+    lingering += DT;
+    if (Math.hypot(position.x - landmark.x, position.z - landmark.z) > 1.5) {
+      landmark = { ...position };
+      lingering = 0;
+    }
     const key = `${goal.x},${goal.z},${heist.nav.version}`;
     if (key !== goalKey) {
       goalKey = key;
@@ -56,7 +64,7 @@ export function playBot(targets: string[], options: BotOptions): { result: Heist
     const busy = heist.stealing !== null;
     const arrived = target ? heist.nearestExhibit() === target : heist.onPad() && Math.hypot(position.x - PAD.x, position.z - PAD.z) < 1.5;
     if (idle <= 0 && !busy && !arrived) {
-      const direction = options.careful && threatNear(heist, position) ? follow() : heist.nav.direction(field, position);
+      const direction = options.careful && (lingering > 3 || threatNear(heist, position)) ? follow() : heist.nav.direction(field, position);
       if (direction) {
         const ahead = { x: position.x + direction.x * 1.1, z: position.z + direction.z * 1.1 };
         const danger = options.careful && !heist.seen && !chased && waited < 7 && risky(heist, position, ahead);
@@ -89,7 +97,7 @@ const threatNear = (heist: Heist, p: Vec2): boolean => heist.drones.some(d => aw
   || heist.cameras.some(c => c.active && Math.hypot(c.def.x - p.x, c.def.z - p.z) < c.range + 3);
 
 const GRID = 0.5;
-const SPAN = 140;
+const SPAN = 180;
 const HALF = SPAN / 2;
 
 /** Danger-weighted route (Dijkstra) around view cones, drones and live gates. Returns the next few waypoints. */

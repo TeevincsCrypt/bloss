@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const SLOTS = ['coin', 'necklace', 'mask', 'prism', 'heart', 'panther', 'crown', 'relic'];
+const SLOTS = ['coin', 'cash', 'necklace', 'mask', 'prism', 'heart', 'keys', 'ring', 'panther', 'crown', 'anchor', 'relic'];
 const REGISTRY = `${root}tools/imported-models.json`;
 const CODE = `${root}src/data-models.ts`;
 const KNOWN_EXTENSIONS = ['KHR_draco_mesh_compression', 'EXT_meshopt_compression', 'KHR_texture_basisu', 'KHR_texture_transform', 'KHR_mesh_quantization'];

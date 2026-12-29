@@ -1,18 +1,21 @@
 /** Cameras, lasers, drones and shutters, drawn from the live simulation so what you see is exactly what can catch you. */
 import * as THREE from 'three';
 
-import { DOOR_HEIGHT, DOORS } from '../core/layout.js';
+import { DOOR_HEIGHT } from '../core/layout.js';
 import { CAMERA, DRONE } from '../core/tuning.js';
 
-import { COLOR } from './museum.js';
+import { COLOR } from './palette.js';
 import { Voxels } from './voxels.js';
 
 import type { CameraState, DroneMode, DroneState, Heist, LaserState } from '../core/heist.js';
+import type { CameraDef, Door } from '../core/layout.js';
 import type { Nav } from '../core/nav.js';
 import type { Materials } from './voxels.js';
 
 const SEGMENTS = 16;
 const CAMERA_HEIGHT = 3.45;
+/** Searchlights look down from the towers. */
+const heightOf = (def: CameraDef): number => (def.reach ? 5.4 : CAMERA_HEIGHT);
 
 /** A cone of sight clipped by walls: a bright patch on the floor and a faint volume up to the lens. */
 class SightCone {
@@ -84,13 +87,13 @@ export class SecurityView {
   private readonly beacons: THREE.Object3D[] = [];
   private readonly dot = new THREE.BoxGeometry(1, 1, 1);
 
-  constructor(heist: Heist, maxDrones: number, private readonly materials: Materials) {
+  constructor(heist: Heist, private readonly materials: Materials) {
     for (const camera of heist.cameras) this.cameras.push(this.buildCamera(camera));
     for (const laser of heist.lasers) this.lasers.push(this.buildLaser(laser));
-    for (let i = 0; i < maxDrones; i++) this.drones.push(this.buildDrone());
-    for (const door of DOORS) {
-      if (door.closesAt > 0) this.buildShutter(door.id);
-      if (door.id !== 'service') this.buildBeacon(door.x, door.z);
+    for (let i = 0; i < heist.location.drones.length; i++) this.drones.push(this.buildDrone());
+    for (const door of heist.location.doors) {
+      if (door.closesAt > 0) this.buildShutter(door);
+      if (!door.gap && door.id !== 'service') this.buildBeacon(door.x, door.z);
     }
   }
 
@@ -115,7 +118,7 @@ export class SecurityView {
   private buildCamera(state: CameraState): CameraRig {
     const { def } = state;
     // A bracket bolted to the wall, and a head that turns.
-    const mount = new Voxels().box('metal', def.x, CAMERA_HEIGHT + 0.36, def.z, 0.22, 0.5, 0.22, COLOR.slate).build(this.materials);
+    const mount = new Voxels().box('metal', def.x, heightOf(def) + 0.36, def.z, 0.22, 0.5, 0.22, COLOR.slate).build(this.materials);
     const head = new Voxels()
       .box('metal', 0, 0, 0.08, 0.34, 0.3, 0.62, COLOR.ink, 2.2).box('gold', 0, 0.17, 0.08, 0.36, 0.05, 0.64, COLOR.gold)
       .box('matte', 0, 0, 0.42, 0.24, 0.22, 0.08, 0x050508).build(this.materials);
@@ -123,7 +126,8 @@ export class SecurityView {
     led.scale.set(0.13, 0.13, 0.06);
     led.position.set(0, 0, 0.48);
     head.add(led);
-    head.position.set(def.x, CAMERA_HEIGHT, def.z);
+    head.position.set(def.x, heightOf(def), def.z);
+    if (def.reach) head.scale.setScalar(2.1);
     const cone = new SightCone(this.materials.additive);
     this.root.add(mount, head, cone.mesh);
     return { head, cone, led };
@@ -137,7 +141,7 @@ export class SecurityView {
     rig.led.material.color.setHex(hex).multiplyScalar(live ? 2.2 : 1);
     if (live) {
       const strength = camera.sees ? 0.62 + Math.sin(time * 18) * 0.12 : 0.3;
-      rig.cone.update(heist.nav, camera.def.x, CAMERA_HEIGHT, camera.def.z, camera.yaw, camera.range, CAMERA.halfAngle, hex, strength);
+      rig.cone.update(heist.nav, camera.def.x, heightOf(camera.def), camera.def.z, camera.yaw, camera.range, CAMERA.halfAngle, hex, strength);
     }
   }
 
@@ -242,8 +246,7 @@ export class SecurityView {
     rig.cone.update(heist.nav, drone.position.x, rig.y, drone.position.z, drone.yaw, DRONE.viewRange, DRONE.viewHalfAngle, hex, drone.sees ? 0.5 : 0.22);
   }
 
-  private buildShutter(id: string): void {
-    const door = DOORS.find(d => d.id === id)!;
+  private buildShutter(door: Door): void {
     const alongX = door.axis === 'x';
     const panel = new Voxels();
     for (let i = 0; i < 9; i++) {
@@ -257,7 +260,7 @@ export class SecurityView {
     warning.position.set(door.x, DOOR_HEIGHT - 0.08, door.z);
     mesh.position.set(door.x, DOOR_HEIGHT, door.z);
     this.root.add(mesh, warning);
-    this.shutters.set(id, { panel: mesh, warning, drop: 0 });
+    this.shutters.set(door.id, { panel: mesh, warning, drop: 0 });
   }
 
   /** A red searchlight that sweeps over each doorway while the alarm rings. */

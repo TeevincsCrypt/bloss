@@ -2,8 +2,9 @@
 
 **The greedier you get, the harder it gets.**
 
-A third-person museum heist for The Sandbox "Steal a..." Game Jam. Steal what you dare, then reach the extraction pad with it. Every artefact you take fills the Greed Meter, and the Greed Meter wakes the building up.
+A third-person heist for The Sandbox "Steal a..." Game Jam. Break out of prison, rob a rainy street and a cargo ship, then go back for the Relic they locked you up for. Steal what you dare, then reach the extraction pad with it. Every artefact you take fills the Greed Meter, and the Greed Meter wakes security up.
 
+![Neon Street](docs/screenshots/08-neon-street.jpg)
 ![Total lockdown](docs/screenshots/05-lockdown.jpg)
 
 ## Controls
@@ -30,10 +31,11 @@ Touch screens get a stick and buttons. A gamepad mapping exists but is untested.
 
 | Path | What it holds |
 | --- | --- |
-| `src/core/` | The rules: every number (`tuning.ts`), the floor plan, security, greed, escape, saves. No engine code, so tests can play whole heists. |
+| `src/core/` | The rules: every number (`tuning.ts`), the four floor plans (`locations/`), security, greed, escape, saves. No engine code, so tests can play whole heists. |
 | `src/game-mode.ts` | Runs a heist and turns events into sound, banners and effects |
+| `src/cinematics.ts`, `src/cinema-camera.ts` | The intro and arrivals: shots, lines and cues, and the camera that plays them |
 | `src/thief.ts`, `src/thief-controller.ts` | The player |
-| `src/view/` | Museum, artefacts, cameras, lasers, drones, effects |
+| `src/view/` | The four places (`places/`), artefacts, cameras, lasers, drones, effects |
 | `src/ui/` | HUD, menus, results |
 | `src/audio/`, `assets/sounds/` | Sound playback and the finished files |
 | `src/data-models.ts` | Imported 3D models. Written by `tools/import-model.mjs` |

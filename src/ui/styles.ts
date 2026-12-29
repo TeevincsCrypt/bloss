@@ -76,6 +76,25 @@ export const CSS = `
 .bloss .badges{display:flex;flex-wrap:wrap;gap:8px}
 .bloss .badges span{padding:8px 13px;border:1px solid var(--gold);color:var(--pale);background:rgba(255,181,46,.14);font:600 13px/1 "BlossDisplay",system-ui,sans-serif}
 
+/* films */
+.bloss .cinematic{position:absolute;inset:0;pointer-events:none}
+.bloss .cinematic>i{position:absolute;left:0;right:0;height:11cqh;background:#000}
+.bloss .bar-top{top:0;animation:bloss-top .5s}
+.bloss .bar-bottom{bottom:0;animation:bloss-bottom .5s}
+@keyframes bloss-top{0%{transform:translateY(-100%)}}
+@keyframes bloss-bottom{0%{transform:translateY(100%)}}
+.bloss .place{position:absolute;left:clamp(24px,6cqw,96px);bottom:22cqh;text-shadow:0 2px 14px #000,0 0 3px #000;animation:bloss-place .7s cubic-bezier(.2,.9,.3,1)}
+.bloss .place .label{font-size:14px;color:var(--gold)}
+.bloss .place b{display:block;font-size:clamp(30px,6cqw,78px);line-height:1.05;color:var(--pale)}
+.bloss .place p{font-weight:700;font-size:clamp(15px,1.8cqw,22px)}
+@keyframes bloss-place{0%{opacity:0;transform:translateX(-30px)}}
+.bloss .filmlogo{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;animation:bloss-smash .32s cubic-bezier(.1,.9,.2,1),bloss-gone .6s 1.9s forwards}
+.bloss .filmlogo .logo{font-size:clamp(76px,19cqw,280px)}
+@keyframes bloss-smash{0%{opacity:0;transform:scale(1.7)}}
+@keyframes bloss-gone{to{opacity:0}}
+.bloss .subtitle{position:absolute;bottom:12.5cqh;left:50%;transform:translateX(-50%);width:min(900px,88cqw);text-align:center;font-weight:700;font-size:clamp(17px,2.1cqw,27px);line-height:1.25;text-shadow:0 1px 8px #000,0 0 3px #000}
+.bloss .skip{position:absolute;right:var(--r);bottom:4cqh}
+
 /* hud */
 .bloss .hud{position:absolute;inset:0}
 .bloss .hud>*{position:absolute}

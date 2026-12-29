@@ -5,7 +5,7 @@ import { caseSize } from '../core/layout.js';
 
 import { buildArtefact } from './artefacts.js';
 import { importModel } from './imported-artefact.js';
-import { COLOR, RARITY_COLOR } from './museum.js';
+import { COLOR, RARITY_COLOR } from './palette.js';
 import { LightShapes } from './voxels.js';
 
 import type { ExhibitState, Heist } from '../core/heist.js';
@@ -14,7 +14,7 @@ import type { ArtefactModel } from './artefacts.js';
 import type { Materials } from './voxels.js';
 
 const CASE_TOP = 1.03;
-const SCALE: Record<ArtefactKind, number> = { coin: 1, necklace: 1.1, mask: 1.1, prism: 0.95, heart: 0.95, panther: 1.2, crown: 1.15, relic: 1.12 };
+const SCALE: Record<ArtefactKind, number> = { coin: 1, cash: 1.05, keys: 1.1, ring: 1.15, anchor: 1.2, necklace: 1.1, mask: 1.1, prism: 0.95, heart: 0.95, panther: 1.2, crown: 1.15, relic: 1.12 };
 
 interface Item {
   id: string;
@@ -106,7 +106,7 @@ export class ExhibitsView {
         const shake = lift > 0 ? Math.sin(time * 60) * 0.012 : 0;
         root.position.set(item.home.x + shake, item.home.y + Math.sin(time * 1.4 + i) * 0.04 + lift * 0.18, item.home.z);
         root.scale.setScalar(item.scale);
-        root.rotation.y = item.kind === 'panther' ? 0.5 + Math.sin(time * 0.25) * 0.4 : time * (item.kind === 'relic' ? 0.25 : 0.55) + i;
+        root.rotation.y = item.kind === 'panther' || item.kind === 'anchor' ? 0.5 + Math.sin(time * 0.25) * 0.4 : time * (item.kind === 'relic' ? 0.25 : 0.55) + i;
       } else {
         root.position.set(state.position.x, 0.42 + Math.sin(time * 3 + i) * 0.05, state.position.z);
         root.scale.setScalar(item.scale * 0.6);

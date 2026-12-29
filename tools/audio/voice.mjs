@@ -1,6 +1,6 @@
 // Speaks the museum AI's announcements with the Kokoro-82M voice model (free, Apache 2.0, runs on this machine),
 // then gives them a public-address sound. The game ships the finished files and never runs the model.
-// Usage: node tools/audio/voice.mjs   (needs ffmpeg, and `kokoro-js` installed somewhere node can find it)
+// Usage: node tools/audio/voice.mjs [id...]   (needs ffmpeg, and `kokoro-js` installed somewhere node can find it)
 // To use ElevenLabs or a real voice instead, record these lines and save them over assets/sounds/voice-<id>.mp3.
 import { execFileSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -9,10 +9,14 @@ import { fileURLToPath } from 'node:url';
 import { KokoroTTS } from 'kokoro-js';
 
 const OUT = fileURLToPath(new URL('../../assets/sounds/', import.meta.url));
+/** The building's announcer. */
 const LINES = {
-  intro: 'Welcome to the Bloss Museum. Please, do not touch the exhibits.',
+  'intro-prison': 'Lights out. All inmates, return to your cells.',
+  'intro-street': 'Curfew is in effect. Please, go home.',
+  'intro-harbour': 'Pier nine is closed. Trespassers will be scanned.',
+  'intro-museum': 'Welcome to the Bloss Museum. Please, do not touch the exhibits.',
   suspicious: 'Irregularity detected. Surveillance increased.',
-  alert: 'Theft confirmed. Laser grid online. Service door closing.',
+  alert: 'Theft confirmed. Laser grid online. Doors closing.',
   hunted: 'Intruder on site. Security drones deployed.',
   lockdown: 'Total lockdown. All security systems active.',
   relic: 'The Relic has been taken. Master alarm engaged.',
@@ -28,14 +32,29 @@ const LINES = {
   two: 'Two.',
   one: 'One.',
 };
+/** The thief, telling the story over the cinematics. */
+const STORY = {
+  'story-1': 'They locked me up... for a crime I hadn\'t finished yet.',
+  'story-2': 'Three years. Same cell. Same four walls.',
+  'story-3': 'And out there, a whole city... leaving its doors unlocked.',
+  'story-4': 'And at the end of it all: the Bloss Relic.',
+  'story-5': 'Tonight, the lights go out. And I walk.',
+  'arrive-street': 'Downtown. Diamonds in the window, cash in the bank. They never learn.',
+  'arrive-harbour': 'A ship full of gold leaves at dawn. It is going to leave empty.',
+  'arrive-museum': 'The Bloss Museum. This is the one they locked me up for.',
+  finale: 'They wanted it back in its case. I prefer it in mine.',
+};
 const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'cpu' });
-for (const [id, text] of Object.entries(LINES)) {
+const only = process.argv.slice(2);
+async function speak(id, text, voice, speed, sound) {
+  if (only.length > 0 && !only.includes(id)) return;
   const raw = `${OUT}voice-${id}.raw.wav`;
-  await (await tts.generate(text, { voice: 'bf_emma', speed: 0.95 })).save(raw);
+  await (await tts.generate(text, { voice, speed })).save(raw);
   const trim = 'silenceremove=start_periods=1:start_threshold=-45dB';
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af',
-    `${trim},areverse,${trim},areverse,highpass=f=220,lowpass=f=7500,apad=pad_dur=0.35,aecho=0.85:0.55:60|130:0.2|0.1,loudnorm=I=-17:TP=-2,aresample=32000`,
-    '-b:a', '80k', `${OUT}voice-${id}.mp3`]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af', `${trim},areverse,${trim},areverse,${sound},aresample=32000`, '-b:a', '80k', `${OUT}voice-${id}.mp3`]);
   rmSync(raw);
 }
+for (const [id, text] of Object.entries(LINES)) await speak(id, text, 'bf_emma', 0.95, 'highpass=f=220,lowpass=f=7500,apad=pad_dur=0.35,aecho=0.85:0.55:60|130:0.2|0.1,loudnorm=I=-17:TP=-2');
+// A little lower than the model speaks, close and dry.
+for (const [id, text] of Object.entries(STORY)) await speak(id, text, 'am_fenrir', 0.98, 'asetrate=24000*0.93,aresample=24000,atempo=1.02,highpass=f=70,bass=g=3:f=140,apad=pad_dur=0.2,aecho=0.9:0.4:38:0.12,loudnorm=I=-15:TP=-1.5');
 console.log('Voice lines written');

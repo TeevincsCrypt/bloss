@@ -4,10 +4,10 @@
 
 import { registerGeneratedClassMetadata, registerGeneratedPropertyMetadata } from '@gnsx/genesys.js';
 
+import './cinema-camera.js';
 import './game-mode.js';
 import './thief-controller.js';
 import './thief.js';
-import './title-camera.js';
 import './audio/sound.js';
 import './view/stage.js';
 
