@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Museum, furniture, signs, cameras, lasers, drones, effects | Original, built in code (`src/view/`) | This project's own |
 | Eight artefacts, including the BLOSS Relic | Original, built in code (`src/view/artefacts.ts`). **Not Meshy-generated** | This project's own |
-| Thief | Original voxel costume in code (`src/thief.ts`) on the engine's mannequin skeleton and animations | Costume own; skeleton ships with the Studio engine |
+| Thief | Original hood, visor, armour, scarf and sack in code (`src/view/thief-model.ts`), worn by the engine's mannequin body and animations | Costume own; mannequin ships with the Studio engine |
 | Music (3 stems), alarm, drone and heartbeat loops, 19 sound effects | Original, synthesised by `tools/audio/synth.mjs`. No samples, no AI service | This project's own |
 | 17 announcer lines | Spoken by the open Kokoro-82M voice model on our own machine, processed by `tools/audio/voice.mjs` | Model Apache 2.0; script this project's own |
 | Orbitron, Rajdhani typefaces | Google Fonts families | SIL Open Font License 1.1, texts in `assets/fonts/` |

@@ -1,14 +1,15 @@
 # Testing report
 
-Tested 27 December 2026 on the compiled bundle made by the official `genesys-sdk build` (the `.dist` folder the Studio uploads), in headless Chromium with software WebGL2.
+Tested 27 and 29 December 2026 on the compiled bundle made by the official `genesys-sdk build` (the `.dist` folder the Studio uploads), in headless Chromium with software WebGL2.
 
 **Not tested: the Studio's own Play window, a published link, a real phone, a real graphics card, WebGPU, or a human player.** Do those before submitting.
 
-## Played with real key presses and clicks: 44 of 44 checks pass
+## Played with real key presses and clicks: 50 of 50 checks pass
 
 | Area | Checked |
 | --- | --- |
 | Movement | Walk 4.2 m/s, sprint 6.5 m/s, no key stuck after pausing, jump peaks about 0.7 m (0.45 m clears a floor scanner) |
+| Turning | The body faces the way it runs in all four directions and diagonally; the camera can circle a standing thief |
 | Stealing | E steals; value, bag and greed update; full bag refuses; G drops the cheapest; the next case can then be taken |
 | Greed and security | Levels rise at the right greed; the Relic forces total lockdown; the drones wake; the shutter closes and physically blocks the doorway |
 | Detection | A camera fills the bar; a floor scanner hits a standing thief; a timed jump clears it; the jammer blinds everything |

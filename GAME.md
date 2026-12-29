@@ -2,7 +2,7 @@
 
 **Pitch:** one more artefact always looks worth it. It rarely is.
 
-**Hero:** a custom voxel thief, not the player's avatar. The brief asks for one recognisable character (hood, violet visor, gold belt, scarf), and the loot sack on their back grows as the bag fills, which an avatar could not show.
+**Hero:** a custom voxel thief, not the player's avatar. The brief asks for one recognisable character (hood, violet visor, scarf), and the loot sack on their back grows as the bag fills, which an avatar could not show.
 
 ## The loop
 

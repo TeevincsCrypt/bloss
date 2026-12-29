@@ -52,7 +52,7 @@ For a 20-second clip, record one heist: quiet gallery, one coin, the Relic lifti
 
 The Studio has its own store. Players pay with Silicon, the platform confirms each purchase, and the game never handles payment details, so Xsolla is not needed. Nothing is sold today.
 
-Good first items are cosmetic: thief outfits, scarf colours, sack styles. The thief is dressed in one place (`dress` in `src/thief.ts`), which is where an outfit choice would plug in. Keep the six upgrades earnable with heist credits only, or the game becomes pay-to-win.
+Good first items are cosmetic: thief outfits, scarf colours, sack styles. The thief is dressed in one place (`src/view/thief-model.ts`), which is where an outfit choice would plug in. Keep the six upgrades earnable with heist credits only, or the game becomes pay-to-win.
 
 ## Sources
 

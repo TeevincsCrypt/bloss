@@ -320,6 +320,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     if (!heist.result) heist.tick(dt, { position: { x: pawn.position.x, z: pawn.position.z }, feet: pawn.feetHeight, sprinting, moving });
     stage.player.copy(pawn.position);
     pawn.setLoad(heist.carriedWeight / heist.capacity);
+    pawn.faceWhenStill(heist.stealing?.exhibit.position ?? null);
     if (!this.greetedRun && heist.elapsed > 0.9) {
       this.greetedRun = true;
       this.say('intro');
