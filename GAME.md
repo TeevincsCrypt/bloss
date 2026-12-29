@@ -56,4 +56,4 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 
 ## Now
 
-Playable from the intro to the results in all four places. Next: a Meshy-generated Relic (needs the creator's account), then a Play session in the Studio, then publishing.
+Playable from the intro to the results in all four places. The Relic is a Meshy model. Next: a Play session in the Studio, then publishing.

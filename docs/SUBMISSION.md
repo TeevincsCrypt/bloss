@@ -4,9 +4,9 @@
 
 | Status | Features |
 | --- | --- |
-| **Fully implemented** | Cinematic intro and arrivals; four places (prison, street, harbour, museum); thief and controls; 42 artefacts of 12 kinds; bag and weight; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer |
+| **Fully implemented** | Cinematic intro and arrivals; four places (prison, street, harbour, museum); thief and controls; 42 artefacts of 12 kinds; bag and weight; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
 | **Partially implemented** | Gamepad (mapped, untested). Saves (this browser only) |
-| **Needs something from you** | A Meshy-generated model ([MESHY.md](MESHY.md)). Upload and publishing. Online leaderboards (boards are created in the Studio) |
+| **Needs something from you** | Upload and publishing. Online leaderboards (boards are created in the Studio) |
 | **Not implemented** | Human guards (optional in the brief). Store and payments. ElevenLabs and Suno audio (the game has its own finished audio) |
 
 ## Publish it
@@ -42,7 +42,7 @@ The rules allow controls, session length and up to three features. Judges give a
 
 The museum opens after three escapes, so a five-minute judge may only reach the street.
 
-*Add a line about the Meshy model only once one is in the game.*
+If you enter a Meshy category, say: "The BLOSS Relic, the prize the whole game builds up to, was generated with Meshy."
 
 ## Promotion
 

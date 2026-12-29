@@ -41,7 +41,7 @@ export const INTRO: Scene = {
     { place: 'prison', seconds: 5.3, from: [1.5, 1.9, 13.2], to: [0.4, 1.55, 18.2], lookFrom: [0, 1.6, 23.2], lookTo: [0, 1.35, 23.2], fov: 48 },
     { place: 'street', seconds: 2.3, from: [-26, 2.6, 16], to: [-19, 3, 15.6], lookFrom: [4, 4.4, 13], lookTo: [8, 4.2, 12.6], fov: 60 },
     { place: 'harbour', seconds: 2.3, from: [-15, 11, 21], to: [-13, 9, 15], lookFrom: [4, 3, -14], lookTo: [6, 2, -20], fov: 58 },
-    { place: 'museum', seconds: 2.3, from: [8.2, 1.6, -23.4], to: [6.1, 1.9, -25.6], lookFrom: [5, 1.9, -29], lookTo: [5, 1.95, -29], fov: 46 },
+    { place: 'museum', seconds: 2.3, from: [8.2, 1.6, -23.4], to: [7, 1.8, -24.6], lookFrom: [5, 1.9, -29], lookTo: [5, 1.9, -29], fov: 48 },
     { ...CELL_FACE, seconds: 4 },
     { ...CELL_OUT, seconds: 4.2 },
   ],
