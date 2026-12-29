@@ -17,4 +17,8 @@ export interface ImportedModel {
 }
 
 export const IMPORTED_MODELS: Partial<Record<ArtefactKind, ImportedModel>> = {
+  relic: {
+    url: '@project/assets/models/imported/relic.glb',
+    title: 'BLOSS Relic', source: 'Generated with Meshy (meshy.ai)', license: 'CC BY 4.0', turn: 0, scale: 1,
+  },
 };
