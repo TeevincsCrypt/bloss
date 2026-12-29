@@ -2,7 +2,15 @@
 
 **Pitch:** one more artefact always looks worth it. It rarely is.
 
-**Hero:** a custom voxel thief, not the player's avatar. The brief asks for one recognisable character (hood, violet visor, scarf), and the loot sack on their back grows as the bag fills, which an avatar could not show.
+**Hero:** one of five masked thieves, not the player's avatar. The creator asked for several characters to choose from, each has to be recognisable from behind, and the loot sack on their back grows as the bag fills, which an avatar cannot show. PLAY opens a police line-up to choose from.
+
+| Thief | Good at | Price |
+| --- | --- | --- |
+| Shade, the Phantom | Balanced | Balanced |
+| Ruby, the Runner | 12% faster | 2 less bag space |
+| Titan, the Muscle | 5 more bag space | 8% slower |
+| Pixel, the Hacker | 1 free jammer every heist | 25% slower at stealing |
+| Ace, the Illusionist | Spotted 20% slower | 2 s longer escape |
 
 ## The loop
 
@@ -51,6 +59,7 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 
 - *Assumed:* no human guards. The brief made them optional and asked for cameras, lasers and drones first.
 - *Assumed:* places are shifts, in story order, so the Relic comes after three escapes. Judges who play five minutes may only reach the street, so the intro shows everything.
+- *Assumed:* every thief is free from the start, so a judge can try them all and nothing is pay-to-win. Whoever you pick tells the story in their own voice.
 - *Assumed:* the music is written in code. It is original, free, and works without any service.
 - *Assumed:* the jammer is sold for credits only, never real money.
 

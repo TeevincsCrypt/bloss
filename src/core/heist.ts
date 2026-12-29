@@ -2,6 +2,7 @@
  * One heist, start to finish: greed, loot, security, exposure, extraction and scoring.
  * It knows nothing about rendering. The game mode feeds it the player's position each frame and shows the events it emits.
  */
+import { NO_TALENT } from './crew.js';
 import { caseSize, doorBox, roomAt } from './layout.js';
 import { LOCATIONS } from './locations/index.js';
 import { Nav } from './nav.js';
@@ -9,6 +10,7 @@ import {
   ARTEFACTS, BONUS, CAMERA, DRONE, EXPOSURE, EXTRACTION, LEVEL_NAMES, LEVEL_THRESHOLDS, PLAYER, RUN, SHIFTS, UPGRADE_EFFECT,
 } from './tuning.js';
 
+import type { Talent } from './crew.js';
 import type { CameraDef, DroneDef, ExhibitDef, LaserDef, Location, Vec2 } from './layout.js';
 import type { DistanceField } from './nav.js';
 import type { ArtefactDef, ShiftDef, UpgradeId } from './tuning.js';
@@ -132,14 +134,14 @@ export class Heist {
   private fieldVersion = -1;
   private readonly droneFields = new Map<string, { target: Vec2; version: number; field: DistanceField }>();
 
-  constructor(public readonly shiftIndex: number, private readonly upgrades: UpgradeLevels, location?: Location) {
+  constructor(public readonly shiftIndex: number, private readonly upgrades: UpgradeLevels, location?: Location, private readonly talent: Talent = NO_TALENT) {
     this.shift = SHIFTS[Math.min(SHIFTS.length - 1, Math.max(0, shiftIndex))];
     this.location = location ?? LOCATIONS[this.shift.location];
     this.nav = new Nav(this.location);
     this.player.position = { ...this.location.spawn };
-    this.capacity = PLAYER.baseCapacity + upgrades.bag * UPGRADE_EFFECT.bagPerLevel;
-    this.extractionDuration = Math.max(EXTRACTION.minDuration, EXTRACTION.duration - upgrades.boost * UPGRADE_EFFECT.boostPerLevel);
-    this.jammerCharges = upgrades.jammer;
+    this.capacity = PLAYER.baseCapacity + upgrades.bag * UPGRADE_EFFECT.bagPerLevel + talent.bag;
+    this.extractionDuration = Math.max(EXTRACTION.minDuration, EXTRACTION.duration - upgrades.boost * UPGRADE_EFFECT.boostPerLevel) + talent.escape;
+    this.jammerCharges = upgrades.jammer + talent.jammers;
     this.timeLeft = this.shift.duration;
     this.exhibits = this.location.exhibits.map(def => ({
       def,
@@ -166,10 +168,10 @@ export class Heist {
   public get carriedWeight(): number { return this.carried.reduce((sum, e) => sum + e.info.weight, 0); }
   public get levelName(): string { return LEVEL_NAMES[this.level - 1]; }
 
-  /** Multiplier on walking speed from boots and the weight of the bag. */
+  /** Multiplier on walking speed from who is walking, their boots and the weight of the bag. */
   public get speedFactor(): number {
     const load = Math.min(1, this.carriedWeight / this.capacity);
-    return (1 + this.upgrades.boots * UPGRADE_EFFECT.bootsPerLevel) * (1 - PLAYER.heavyPenalty * load);
+    return this.talent.speed * (1 + this.upgrades.boots * UPGRADE_EFFECT.bootsPerLevel) * (1 - PLAYER.heavyPenalty * load);
   }
 
   public onPad(p: Vec2 = this.player.position): boolean { return distance(p, this.location.pad) <= EXTRACTION.radius; }
@@ -225,7 +227,7 @@ export class Heist {
         this.events.push({ type: 'bag-full', exhibit });
         return;
       }
-      const duration = exhibit.info.stealTime * (1 - this.upgrades.hands * UPGRADE_EFFECT.handsPerLevel) * (exhibit.status === 'dropped' ? 0.3 : 1);
+      const duration = exhibit.info.stealTime * this.talent.stealTime * (1 - this.upgrades.hands * UPGRADE_EFFECT.handsPerLevel) * (exhibit.status === 'dropped' ? 0.3 : 1);
       this.stealing = { exhibit, progress: 0, duration };
       this.events.push({ type: 'steal-start', exhibit });
       return;
@@ -351,7 +353,7 @@ export class Heist {
 
   private get sightScale(): number { return 1 - this.upgrades.cloak * UPGRADE_EFFECT.cloakRangePerLevel; }
   private get fillScale(): number {
-    return this.shift.fillMultiplier * (1 - this.upgrades.cloak * UPGRADE_EFFECT.cloakFillPerLevel);
+    return this.shift.fillMultiplier * this.talent.seen * (1 - this.upgrades.cloak * UPGRADE_EFFECT.cloakFillPerLevel);
   }
 
   private inCone(from: Vec2, yaw: number, range: number, halfAngle: number): boolean {

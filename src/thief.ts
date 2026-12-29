@@ -1,5 +1,5 @@
 /**
- * The player character: the engine's third-person pawn and animations, with its mannequin dressed as a hooded thief.
+ * The player character: the engine's third-person pawn and animations, with its mannequin dressed as the crew member you picked.
  * The camera turns freely and the body turns towards wherever it is moving. The sack on the thief's back grows with the haul.
  * It is a character of its own rather than the player's avatar, because the game needs a masked thief you can recognise.
  */
@@ -7,7 +7,9 @@ import * as ENGINE from '@gnsx/genesys.js';
 import * as THREE from 'three';
 
 import { PLAYER } from './core/tuning.js';
-import { dressThief } from './view/thief-model.js';
+import { Wardrobe } from './view/thief-model.js';
+
+import type { CrewId } from './core/crew.js';
 
 const FEET = 0.9;             // pawn origin above the floor
 const CAMERA_DISTANCE = 4.6;
@@ -18,6 +20,11 @@ const TURN_RATE = 13;         // how quickly the body swings round
 export class ThiefPawn extends ENGINE.CharacterPawn {
   private sack: THREE.Object3D | null = null;
   private scarf: THREE.Object3D[] = [];
+  private sway = 1;
+  private wardrobe: Wardrobe | null = null;
+  private crew: CrewId = 'shade';
+  /** Set while the thief is on show: the way the body faces, whatever it is doing. */
+  public pose: number | null = null;
   private load = 0;
   private facing = 0;
   private interest: { x: number; z: number } | null = null;
@@ -55,15 +62,26 @@ export class ThiefPawn extends ENGINE.CharacterPawn {
     if (!super.beginPlay()) return false;
     const body = this.visualNode;
     if (body instanceof ENGINE.ModelMeshNode) {
-      void body.whenLoaded().then(loaded => { 
+      void body.whenLoaded().then(loaded => {
         if (!loaded) return;
-        const { sack, scarf } = dressThief(body, this);
-        this.sack = sack;
-        this.scarf = scarf;
+        this.wardrobe = new Wardrobe(body, this);
+        this.wear(this.crew);
       });
     }
     this.getWorldPosition(this.lastPosition);
     return true;
+  }
+
+  /** Changes who the player is. Works at any time, even before the body has loaded. */
+  public wear(crew: CrewId): void {
+    this.crew = crew;
+    if (!this.wardrobe || !this.visualNode) return;
+    const { sack, scarf, build, sway } = this.wardrobe.wear(crew);
+    if (this.sack && this.sack !== sack) sack.scale.copy(this.sack.scale);
+    this.sack = sack;
+    this.scarf = scarf;
+    this.sway = sway;
+    this.visualNode.scale.set(build[0], build[1], build[0]);
   }
 
   public get feetHeight(): number { return Math.max(0, this.position.y - FEET); }
@@ -98,8 +116,9 @@ export class ThiefPawn extends ENGINE.CharacterPawn {
     const speed = dt > 0 ? travelled / dt : 0;
     this.lastPosition.copy(position);
     this.scarf.forEach((part, i) => {
-      part.rotation.x = -(i === 0 ? 0.2 + Math.min(1, speed * 0.16) : 0.04 + Math.min(0.1, speed * 0.015)) + Math.sin(this.clock * (3.5 + speed) - i * 0.8) * 0.09;
-      part.rotation.z = Math.sin(this.clock * 3 - i) * 0.08;
+      // A heavy cape hangs straight down though the back leans.
+      part.rotation.x = (i === 0 ? (1 - this.sway) * 0.42 : 0) + this.sway * (Math.sin(this.clock * (3.5 + speed) - i * 0.8) * 0.09 - (i === 0 ? 0.2 + Math.min(1, speed * 0.16) : 0.04 + Math.min(0.1, speed * 0.015)));
+      part.rotation.z = Math.sin(this.clock * 3 - i) * 0.08 * this.sway;
     });
     if (speed > 20) return; // a teleport, not a stride
     if (this.movement?.isGrounded) this.stepDistance += travelled;
@@ -113,6 +132,10 @@ export class ThiefPawn extends ENGINE.CharacterPawn {
   private clearView(): void {
     const camera = this.getCamera();
     if (!camera || !this.visualNode) return;
+    if (this.pose !== null) {
+      this.visualNode.visible = true;
+      return;
+    }
     const distance = camera.getWorldPosition(this.cameraPosition).distanceTo(this.getWorldPosition(this.chest));
     this.visualNode.visible = distance > (this.visualNode.visible ? 1.35 : 1.55);
   }
@@ -133,6 +156,11 @@ export class ThiefPawn extends ENGINE.CharacterPawn {
   private turnBody(dt: number): void {
     if (!this.visualNode || !this.sack) return;
     const yaw = this.cameraYaw();
+    if (this.pose !== null) {
+      this.facing = this.pose;
+      this.visualNode.rotation.y = MODEL_YAW + this.facing - yaw;
+      return;
+    }
     const { forward, right } = super.getPlanarLocomotion();
     let wanted = this.facing;
     if (Math.hypot(forward, right) > 0.4) wanted = yaw + Math.atan2(-right, forward);

@@ -55,6 +55,11 @@ async function speak(id, text, voice, speed, sound) {
   rmSync(raw);
 }
 for (const [id, text] of Object.entries(LINES)) await speak(id, text, 'bf_emma', 0.95, 'highpass=f=220,lowpass=f=7500,apad=pad_dur=0.35,aecho=0.85:0.55:60|130:0.2|0.1,loudnorm=I=-17:TP=-2');
-// A little lower than the model speaks, close and dry.
-for (const [id, text] of Object.entries(STORY)) await speak(id, text, 'am_fenrir', 0.98, 'asetrate=24000*0.93,aresample=24000,atempo=1.02,highpass=f=70,bass=g=3:f=140,apad=pad_dur=0.2,aecho=0.9:0.4:38:0.12,loudnorm=I=-15:TP=-1.5');
+// Every member of the crew tells the story in their own voice: model voice, speed, pitch. Shade's files have no name in them.
+const CREW = { shade: ['am_fenrir', 0.98, 0.93], ruby: ['af_bella', 1.04, 1], titan: ['am_onyx', 0.98, 0.84], pixel: ['af_sky', 1.1, 1.08], ace: ['bm_george', 0.98, 0.97] };
+for (const [who, [voice, speed, pitch]] of Object.entries(CREW)) {
+  for (const [id, text] of Object.entries(STORY)) {
+    await speak(who === 'shade' ? id : `${who}-${id}`, text, voice, speed, `asetrate=${24000 * pitch},aresample=24000,atempo=${(1 / pitch).toFixed(3) > 1.1 ? 1.1 : (1 / pitch).toFixed(3)},highpass=f=70,bass=g=3:f=140,apad=pad_dur=0.2,aecho=0.9:0.4:38:0.12,loudnorm=I=-15:TP=-1.5`);
+  }
+}
 console.log('Voice lines written');

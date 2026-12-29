@@ -4,7 +4,7 @@
 
 | Status | Features |
 | --- | --- |
-| **Fully implemented** | Cinematic intro and arrivals; four places (prison, street, harbour, museum); thief and controls; 42 artefacts of 12 kinds; bag and weight; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
+| **Fully implemented** | Cinematic intro and arrivals; four places (prison, street, harbour, museum); five thieves to choose from, each with a strength, a weakness and a voice; 42 artefacts of 12 kinds; bag and weight; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
 | **Partially implemented** | Gamepad (mapped, untested). Saves (this browser only) |
 | **Needs something from you** | Upload and publishing. Online leaderboards (boards are created in the Studio) |
 | **Not implemented** | Human guards (optional in the brief). Store and payments. ElevenLabs and Suno audio (the game has its own finished audio) |
@@ -46,7 +46,7 @@ If you enter a Meshy category, say: "The BLOSS Relic, the prize the whole game b
 
 ## Promotion
 
-`docs/screenshots/` holds ten 1920 x 1080 images. They were staged in the running game, and nothing was painted on. Best order: `08-neon-street`, `05-lockdown`, `09-pier-9`, `04-bloss-relic`, `07-intro-cell-117`, `10-prison-yard`, then the rest.
+`docs/screenshots/` holds eleven 1920 x 1080 images. They were staged in the running game, and nothing was painted on. Best order: `11-choose-your-thief`, `08-neon-street`, `05-lockdown`, `09-pier-9`, `04-bloss-relic`, `07-intro-cell-117`, `10-prison-yard`, then the rest.
 
 For a 20-second clip, record the cell door opening, one theft on the street, the Relic lifting, the room turning red, the pad countdown. End on the results screen. Caption: "I'll just steal one thing."
 
@@ -54,7 +54,7 @@ For a 20-second clip, record the cell door opening, one theft on the street, the
 
 The Studio has its own store. Players pay with Silicon, the platform confirms each purchase, and the game never handles payment details, so Xsolla is not needed. Nothing is sold today.
 
-Good first items are cosmetic: thief outfits, scarf colours, sack styles. The thief is dressed in one place (`src/view/thief-model.ts`), which is where an outfit choice would plug in. Keep the six upgrades earnable with heist credits only, or the game becomes pay-to-win.
+Good first items are cosmetic: extra outfits, scarf colours, sack styles. Every thief is dressed in one place (`src/view/costumes.ts`), which is where more outfits would plug in. Keep the six upgrades earnable with heist credits only, or the game becomes pay-to-win.
 
 ## Sources
 

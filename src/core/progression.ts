@@ -1,6 +1,8 @@
 /** Banked credits, upgrades, unlocked shifts and records, with a guarded save. */
+import { CREW_IDS } from './crew.js';
 import { SHIFTS, UPGRADES } from './tuning.js';
 
+import type { CrewId } from './crew.js';
 import type { HeistResult, UpgradeLevels } from './heist.js';
 import type { UpgradeId } from './tuning.js';
 
@@ -22,6 +24,7 @@ export interface SaveData {
   records: Records;
   settings: { music: number; sfx: number; sensitivity: number };
   seenIntro: boolean;
+  crew: CrewId;              // who the player is
 }
 
 export interface KeyValueStore { getItem(key: string): string | null; setItem(key: string, value: string): void }
@@ -34,6 +37,7 @@ export function newSave(): SaveData {
     records: { bestHaul: 0, mostArtefacts: 0, fastestEscape: 0, highestGreed: 0, heists: 0, relics: 0 },
     settings: { music: 0.7, sfx: 0.9, sensitivity: 1 },
     seenIntro: false,
+    crew: 'shade',
   };
 }
 
@@ -57,6 +61,7 @@ export function parseSave(raw: string | null): SaveData {
   save.credits = Math.floor(number(data.credits, 0, 0, 1e9));
   save.unlockedShift = Math.floor(number(data.unlockedShift, 0, 0, SHIFTS.length - 1));
   save.seenIntro = data.seenIntro === true;
+  save.crew = CREW_IDS.find(id => id === data.crew) ?? 'shade';
   const upgrades = record(data.upgrades);
   for (const id of Object.keys(UPGRADES) as UpgradeId[]) {
     save.upgrades[id] = Math.floor(number(upgrades[id], 0, 0, UPGRADES[id].prices.length));

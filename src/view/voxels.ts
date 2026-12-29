@@ -1,7 +1,7 @@
-/** Collects coloured boxes and merges them into one mesh per material, so a whole museum costs a handful of draw calls. */
+/** Collects coloured boxes and shapes and merges them into one mesh per material, so a whole museum costs a handful of draw calls. */
 import * as THREE from 'three';
 
-export type Layer = 'matte' | 'metal' | 'gold' | 'gem' | 'glow' | 'accent' | 'holo';
+export type Layer = 'matte' | 'metal' | 'gold' | 'gem' | 'glow' | 'accent' | 'holo' | 'paint' | 'glass';
 export type Materials = Record<Layer, THREE.Material> & { accent: THREE.MeshBasicMaterial; additive: THREE.Material };
 
 export function createMaterials(): Materials {
@@ -10,6 +10,8 @@ export function createMaterials(): Materials {
     metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.45 }),
     gold: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.5, emissive: 0x6b4000, emissiveIntensity: 0.75 }),
     gem: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.35, emissive: 0x2a1a66, emissiveIntensity: 0.6 }),
+    paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.3 }),
+    glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.07, metalness: 0.55 }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
     // White vertices tinted by the security level, so one colour change relights the building.
     accent: new THREE.MeshBasicMaterial({ color: 0x8a4dff }),
@@ -39,8 +41,7 @@ export class Voxels {
 
   /** A box by its centre. `brightness` above 1 pushes a glow colour into the bloom range. */
   public box(layer: Layer, x: number, y: number, z: number, w: number, h: number, d: number, hex = 0xffffff, brightness = 1, rotation?: [number, number, number]): this {
-    let bucket = this.buckets.get(layer);
-    if (!bucket) this.buckets.set(layer, bucket = { positions: [], normals: [], colors: [], indices: [] });
+    const bucket = this.bucket(layer);
     color.setHex(hex).multiplyScalar(brightness);
     if (rotation) quaternion.setFromEuler(euler.set(...rotation));
     for (const [nx, ny, nz, corners] of FACES) {
@@ -57,6 +58,32 @@ export class Voxels {
       bucket.indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
     }
     return this;
+  }
+
+  /** Any geometry, placed by a matrix. */
+  public shape(layer: Layer, geometry: THREE.BufferGeometry, place: THREE.Matrix4, hex = 0xffffff, brightness = 1): this {
+    const bucket = this.bucket(layer);
+    const start = bucket.positions.length / 3;
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const turn = new THREE.Matrix3().getNormalMatrix(place);
+    color.setHex(hex).multiplyScalar(brightness);
+    for (let i = 0; i < position.count; i++) {
+      corner.fromBufferAttribute(position, i).applyMatrix4(place);
+      bucket.positions.push(corner.x, corner.y, corner.z);
+      corner.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize();
+      bucket.normals.push(corner.x, corner.y, corner.z);
+      bucket.colors.push(color.r, color.g, color.b);
+    }
+    const count = geometry.index?.count ?? position.count;
+    for (let i = 0; i < count; i++) bucket.indices.push(start + (geometry.index ? geometry.index.getX(i) : i));
+    return this;
+  }
+
+  private bucket(layer: Layer): Bucket {
+    let bucket = this.buckets.get(layer);
+    if (!bucket) this.buckets.set(layer, bucket = { positions: [], normals: [], colors: [], indices: [] });
+    return bucket;
   }
 
   /** A box standing on `y`. */

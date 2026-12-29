@@ -1,17 +1,19 @@
 /** A simple thief that plays the real simulation, used to check balance. */
+import { CREW } from '../src/core/crew.js';
 import { Heist } from '../src/core/heist.js';
 import { newSave } from '../src/core/progression.js';
 import { CAMERA, PLAYER } from '../src/core/tuning.js';
 
+import type { CrewId } from '../src/core/crew.js';
 import type { HeistEvent, HeistResult, UpgradeLevels } from '../src/core/heist.js';
 import type { Location, Vec2 } from '../src/core/layout.js';
 
-export interface BotOptions { careful: boolean; shift?: number; location?: Location; upgrades?: Partial<UpgradeLevels>; delay?: number; onStep?: (heist: Heist, position: Vec2, time: number) => void }
+export interface BotOptions { careful: boolean; shift?: number; location?: Location; crew?: CrewId; upgrades?: Partial<UpgradeLevels>; delay?: number; onStep?: (heist: Heist, position: Vec2, time: number) => void }
 
 const DT = 1 / 30;
 
 export function playBot(targets: string[], options: BotOptions): { result: HeistResult; events: HeistEvent[]; heist: Heist } {
-  const heist = new Heist(options.shift ?? 0, { ...newSave().upgrades, ...options.upgrades }, options.location);
+  const heist = new Heist(options.shift ?? 0, { ...newSave().upgrades, ...options.upgrades }, options.location, CREW[options.crew ?? 'shade'].talent);
   const { spawn: SPAWN, pad: PAD } = heist.location;
   const position: Vec2 = { ...SPAWN };
   const events: HeistEvent[] = [];

@@ -3,6 +3,7 @@ import { WALL_HEIGHT } from '../core/layout.js';
 
 import { writeText } from './lettering.js';
 import { COLOR, noise } from './palette.js';
+import { vehicle } from './vehicles.js';
 
 import type { Box } from '../core/layout.js';
 import type { LightShapes, Voxels } from './voxels.js';
@@ -151,34 +152,6 @@ export function furniture(v: Voxels, light: LightShapes, p: Box): void {
     default:
       break;
   }
-}
-
-/** Cars, vans and trucks. The long side of the footprint is the length. */
-function vehicle(v: Voxels, light: LightShapes, p: Box): void {
-  const alongX = p.w > p.d;
-  const length = alongX ? p.w : p.d;
-  const width = alongX ? p.d : p.w;
-  const part = (layer: 'matte' | 'metal' | 'glow' | 'accent', at: number, y: number, side: number, long: number, h: number, wide: number, hex = 0xffffff, bright = 1): void => {
-    v.stand(layer, p.x + (alongX ? at : side), y, p.z + (alongX ? side : at), alongX ? long : wide, h, alongX ? wide : long, hex, bright);
-  };
-  const paint = p.kind === 'truck' ? 0x3f5a78 : [0xb23a5e, 0x2f6fb0, 0xd9a02e, 0x7a4fc0, 0x3a8f7a][Math.floor(noise(p.x, p.z) * 5)];
-  if (p.kind === 'car') {
-    part('metal', 0, 0.3, 0, length, 0.55, width, paint);
-    part('metal', -0.2, 0.85, 0, length * 0.55, 0.58, width - 0.24, paint, 0.85);
-    part('matte', -0.2, 0.92, 0, length * 0.55 + 0.04, 0.38, width - 0.36, 0x0c0e16);
-    part('matte', -0.2, 0.92, 0, length * 0.5, 0.38, width - 0.2, 0x0c0e16);
-  } else {
-    part('metal', -0.55, 0.45, 0, length - 1.3, p.h - 0.45, width, p.kind === 'truck' ? 0x55606e : paint);
-    part('metal', length / 2 - 0.62, 0.45, 0, 1.2, p.h - 0.85, width - 0.1, paint);
-    part('matte', length / 2 - 0.5, 1.35, 0, 1.02, 0.6, width - 0.3, 0x0c0e16);
-    part('accent', -0.55, p.h * 0.55, 0, length - 1.5, 0.08, width + 0.03);
-  }
-  for (const at of [-length * 0.32, length * 0.32]) for (const s of [-1, 1]) part('matte', at, 0, s * (width / 2 - 0.12), 0.68, 0.66, 0.26, 0x08080c);
-  for (const s of [-1, 1]) {
-    part('glow', length / 2, 0.55, s * (width / 2 - 0.3), 0.06, 0.18, 0.36, 0xfff1d0, 1.7);
-    part('glow', -length / 2, 0.6, s * (width / 2 - 0.3), 0.06, 0.16, 0.36, COLOR.red, 1.5);
-  }
-  light.pool(p.x + (alongX ? length / 2 + 1.3 : 0), p.z + (alongX ? 0 : length / 2 + 1.3), 1.9, 0xfff1d0, 0.26);
 }
 
 const PAINT = [0xb2402f, 0x2f6f8f, 0xc98a2a, 0x3a7a55, 0x6a4a8f, 0x8a8f9a];

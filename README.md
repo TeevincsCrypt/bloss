@@ -2,8 +2,9 @@
 
 **The greedier you get, the harder it gets.**
 
-A third-person heist for The Sandbox "Steal a..." Game Jam. Break out of prison, rob a rainy street and a cargo ship, then go back for the Relic they locked you up for. Steal what you dare, then reach the extraction pad with it. Every artefact you take fills the Greed Meter, and the Greed Meter wakes security up.
+A third-person heist for The Sandbox "Steal a..." Game Jam. Break out of prison, rob a rainy street and a cargo ship, then go back for the Relic they locked you up for. Pick one of five thieves, steal what you dare, then reach the extraction pad with it. Every artefact you take fills the Greed Meter, and the Greed Meter wakes security up.
 
+![Choose your thief](docs/screenshots/11-choose-your-thief.jpg)
 ![Neon Street](docs/screenshots/08-neon-street.jpg)
 ![Total lockdown](docs/screenshots/05-lockdown.jpg)
 
@@ -35,6 +36,7 @@ Touch screens get a stick and buttons. A gamepad mapping exists but is untested.
 | `src/game-mode.ts` | Runs a heist and turns events into sound, banners and effects |
 | `src/cinematics.ts`, `src/cinema-camera.ts` | The intro and arrivals: shots, lines and cues, and the camera that plays them |
 | `src/thief.ts`, `src/thief-controller.ts` | The player |
+| `src/core/crew.ts`, `src/view/costumes.ts` | The five thieves: what each is good and bad at, and what they wear |
 | `src/view/` | The four places (`places/`), artefacts, cameras, lasers, drones, effects |
 | `src/ui/` | HUD, menus, results |
 | `src/audio/`, `assets/sounds/` | Sound playback and the finished files |

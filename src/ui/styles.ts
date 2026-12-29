@@ -64,6 +64,27 @@ export const CSS = `
 .bloss .about{display:grid;gap:7px;color:var(--dim)}
 .bloss .about b{color:var(--ink)}
 
+/* line-up */
+.bloss .crew{background:linear-gradient(90deg,rgba(6,4,12,.9),rgba(6,4,12,.66) 32%,rgba(6,4,12,0) 58%);flex-direction:column;justify-content:center;gap:clamp(8px,2.4cqh,22px);padding:var(--t) var(--r) var(--b) clamp(24px,6cqw,96px)}
+.bloss .who{display:grid;gap:5px;width:min(460px,46cqw);font-size:clamp(15px,1.6cqw,20px)}
+.bloss .who b{font-size:clamp(40px,8cqw,104px);line-height:.95;color:var(--pale)}
+.bloss .who .good::before,.bloss .who .bad::before{display:inline-block;width:1.2em;font-weight:700}
+.bloss .who .good{color:var(--green)}
+.bloss .who .good::before{content:"+"}
+.bloss .who .bad{color:#ffb27a}
+.bloss .who .bad::before{content:"\\2212"}
+.bloss .faces{display:flex;gap:8px;width:min(520px,48cqw)}
+.bloss .face{flex:1;min-width:0;aspect-ratio:3/4;max-height:26cqh;display:flex;align-items:flex-end;justify-content:center;border:2px solid rgba(255,255,255,.2);background:#1a1428 center/cover;padding:0;opacity:.75;transition:opacity .15s,border-color .15s,transform .15s}
+.bloss .face span{width:100%;padding:6px 0;background:rgba(6,4,12,.78);font-size:clamp(9px,1cqw,12px);letter-spacing:.04em}
+.bloss .face:hover{opacity:1}
+.bloss .face.on{opacity:1;border-color:var(--gold);transform:translateY(-6px)}
+.bloss .face.on span{background:var(--gold);color:#160c02}
+.bloss .face-shade{background-image:url("@project/assets/images/crew-shade.jpg")}
+.bloss .face-ruby{background-image:url("@project/assets/images/crew-ruby.jpg")}
+.bloss .face-titan{background-image:url("@project/assets/images/crew-titan.jpg")}
+.bloss .face-pixel{background-image:url("@project/assets/images/crew-pixel.jpg")}
+.bloss .face-ace{background-image:url("@project/assets/images/crew-ace.jpg")}
+
 /* result */
 .bloss .result h2{font-size:clamp(28px,5.6cqw,62px)}
 .bloss .result.failed h2{color:var(--red)}
@@ -174,6 +195,9 @@ export const CSS = `
  .bloss .primary{padding:12px 34px!important}
 }
 @container (max-aspect-ratio:1/1){
+ .bloss .crew{background:linear-gradient(0deg,rgba(6,4,12,.94) 30%,rgba(6,4,12,0) 62%);justify-content:flex-end}
+ .bloss .who,.bloss .faces{width:100%}
+ .bloss .face{max-height:16cqh}
  .bloss .title{background:linear-gradient(180deg,rgba(6,4,12,.8),rgba(6,4,12,.5))}
  .bloss.touching .greed{bottom:calc(var(--b) + 200px);width:80cqw}
  .bloss.touching .prompt{bottom:calc(var(--b) + 260px)}

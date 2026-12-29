@@ -11,6 +11,7 @@ Tested 27 and 29 December 2026 on the compiled bundle made by the official `gene
 | Intro and films | The whole intro plays with its five lines, power cut, cell door and title, and hands over in the cell with the clock at zero; skipped by key, click, Escape and tap; plays once by itself, again from the menu; a retry shows no film |
 | Places | Prison and harbour robbed and escaped, the street and museum robbed; walls and side-door shutters block in each new place; changing place leaves nothing solid behind |
 | Music | Each place plays its own suite, the layers follow the security level, the intro score stops when play starts; every level measured between -18 and -23 dB on the music channel |
+| Choosing a thief | By arrow keys, click and tap; at desktop, phone and upright phone size nothing is cut off; the bonus works in play; Ruby's own voice tells the story; CHANGE THIEF after a heist; the choice survives a reload |
 | Movement | Walk 4.2 m/s, sprint 6.5 m/s, no key stuck after pausing, jump peaks about 0.7 m (0.45 m clears a floor scanner) |
 | Turning | The body faces the way it runs in all four directions and diagonally; the camera can circle a standing thief |
 | Stealing | E steals; value, bag and greed update; full bag refuses; G drops the cheapest; the next case can then be taken |
@@ -24,7 +25,7 @@ Also: touch stick, touch buttons and pause, title and film at phone size; every 
 
 In some of these checks the script placed the thief or held detection down to reach a situation quickly. The prison and harbour runs, a museum run and the maxed-out Relic run were played end to end with keys only, steered by a script that knows the map.
 
-## Rules: 30 of 30 automated tests pass (`pnpm test`)
+## Rules: 34 of 34 automated tests pass (`pnpm test`)
 
 They cover greed, weight, every security level, lasers, drones, the jammer, extraction, time-out, banking exactly once, damaged saves, each upgrade having an effect, every place being robbable, and every artefact and exit being reachable with the side doors shut.
 
@@ -53,11 +54,12 @@ Bots know the floor plan and react perfectly, so people will do worse. The patte
 
 Typecheck passes and the asset check is clean. The lint rules pass on `src/` and `test/`, run through a small workaround: plain `pnpm lint` failed in the test container because pnpm's shared store hid the parser package. It may work normally on your machine.
 
-Cost of a view in the new places: 196 to 276 draw calls, 121,000 to 141,000 triangles. Frame rate on real hardware is unmeasured.
+Cost of a view in the new places: 140 to 276 draw calls, 120,000 to about 300,000 triangles (the street, with its cars, is the heaviest). Frame rate on real hardware is unmeasured.
 
 ## Known limits
 
 - Progress is saved in the browser. Clearing site data or changing device loses it.
+- The five thieves share one body and one set of movements, so they run alike. The costume, size and voice differ.
 - Nobody has listened to the music or the mix. The checks prove that they play, loop without a gap and are loud enough for small speakers, not that they sound good.
 - Browsers hold sound until the first click. The engine is written to handle that, but the test browser did not enforce it.
 - The gamepad mapping has never been tried with a gamepad.

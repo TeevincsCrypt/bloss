@@ -6,6 +6,7 @@ import { HeistAudio } from './audio/sound.js';
 import { ARRIVALS, INTRO, TOUR } from './cinematics.js';
 import { CinemaCamera } from './cinema-camera.js';
 import { buildColliders, buildGround, doorCollider } from './colliders.js';
+import { CREW } from './core/crew.js';
 import { Heist } from './core/heist.js';
 import { roomAt } from './core/layout.js';
 import { LOCATIONS } from './core/locations/index.js';
@@ -15,6 +16,7 @@ import { ThiefController } from './thief-controller.js';
 import { ThiefPawn } from './thief.js';
 import { GameUi } from './ui/game-ui.js';
 import { COLOR, RARITY_COLOR } from './view/palette.js';
+import { LINEUP_SPOT } from './view/lineup.js';
 import { HeistStage } from './view/stage.js';
 
 import type { HeistActions } from './thief-controller.js';
@@ -28,6 +30,7 @@ import type { ScreenId } from './ui/game-ui.js';
 const LOOK_SENSITIVITY = 0.02;
 const RESULT_DELAY = 1.5;     // s between the end of a run and the result card
 const LINE_TIME = 3.6;        // s a subtitle stays up in a film
+const TURNTABLE = 0.45;       // rad/s the thief turns while you choose
 const FAR_AWAY = { x: 900, z: 900 };
 
 const LINES: Record<VoiceId, string> = {
@@ -80,6 +83,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
   private starting = false;
   private wasLocked = false;
   private touchHeld = false;
+  private turned = 0;
   private marker: { x: number; y: number; distance: number } | null = null;
   private markerPoint = new THREE.Vector3();
   private markerDistance = 0;
@@ -130,6 +134,14 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     const { progression } = this;
     const ui = new GameUi(world.gameContainer, progression, {
       onPlay: (shift, again) => this.launchRun(shift, again ? 'none' : 'arrival'),
+      onCrew: () => this.chooseCrew(),
+      onChoose: id => {
+        progression.data.crew = id;
+        progression.save();
+        this.pawn?.wear(id);
+        this.turned = 0;
+        this.audio?.play('whoosh', 0.35, 1.3);
+      },
       onIntro: () => this.launchRun(0, 'intro'),
       onSkip: () => this.skip(),
       onResume: () => this.enter('playing'),
@@ -182,6 +194,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     const pawn = this.controller?.getPawn();
     if (!(pawn instanceof ThiefPawn)) return null;
     this.pawn = pawn;
+    pawn.wear(this.progression.data.crew);
     pawn.onFootstep = speed => {
       if (this.state === 'playing') this.audio?.play('footstep', speed > PLAYER.walkSpeed * 1.15 ? 0.5 : 0.2, 1, 2);
     };
@@ -208,7 +221,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       else world.inputManager.hideVirtualJoystick();
     }
     if (next === 'paused') this.audio?.quiet(0.1);
-    if (next === 'title') this.camera?.run(TOUR, shot => this.showShot(shot));
+    if (next === 'crew') this.camera?.run([this.lineupShot()], () => this.stage?.showLineup());
+    else if (next === 'title') this.camera?.run(TOUR, shot => this.showShot(shot));
     else if (next === 'result') this.camera?.orbit();
     else if (next !== 'cinematic') this.camera?.stop();
   }
@@ -225,8 +239,29 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     }
   }
 
+  /** The line-up: pick who does the job. */
+  private chooseCrew(): void {
+    if (this.starting) return;
+    this.buildSolid('prison');
+    this.placeThief(LINEUP_SPOT);
+    this.pawn?.setLoad(0);
+    this.turned = 0;
+    this.enter('crew');
+    this.audio?.music('theme', 1, 0.9);
+  }
+
+  /** Keeps the thief clear of the text: right of centre on a wide screen, high up on a tall one. */
+  private lineupShot(): Shot {
+    const box = this.getWorld()?.gameContainer;
+    const tall = box ? box.clientHeight > box.clientWidth : false;
+    const from: Shot['from'] = tall ? [0, 1.15, 19] : [0.5, 1.2, 19.75];
+    const look: Shot['lookTo'] = tall ? [0, 0.35, 23.2] : [0.72, 0.86, 23.2];
+    return { place: 'prison', seconds: 60, from, to: from, lookFrom: look, lookTo: look, fov: tall ? 50 : 38 };
+  }
+
   private goToTitle(): void {
     this.film = null;
+    if (this.pawn) this.pawn.pose = null;
     this.openDoors();
     this.stage?.setCell(true);
     this.pawn?.setLoad(0.7);
@@ -274,11 +309,12 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       this.starting = false;
       if (!this.getWorld() || !this.ui || !this.stage) return;
       this.ui.selectShift(index);
-      this.heist = new Heist(index, { ...progression.data.upgrades });
+      this.heist = new Heist(index, { ...progression.data.upgrades }, undefined, CREW[progression.data.crew].talent);
       this.shown = this.heist;
       this.openDoors();
       this.buildSolid(location);
-      this.placeThief();
+      if (this.pawn) this.pawn.pose = null;
+      this.placeThief(this.heist.location.spawn);
       this.pawn?.setLoad(0);
       this.endingIn = 0;
       this.lastSecond = 99;
@@ -348,7 +384,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     if (cue.play) audio?.play(cue.play, 0.9);
     if (cue.say) {
       const line = cue.say === 'arrive-museum' && heist.shiftIndex === SHIFTS.length - 1 ? 'finale' : cue.say;
-      audio?.say(line);
+      audio?.say(line, 1, this.progression.data.crew);
       ui?.say(LINES[line]);
       if (this.film) this.film.lineEnds = this.film.clock + LINE_TIME;
     }
@@ -377,8 +413,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     else if (this.state === 'paused' && !this.starting) this.enter('playing');
   }
 
-  private placeThief(): void {
-    this.pawn?.teleport({ position: new THREE.Vector3(this.heist.location.spawn.x, 0.92, this.heist.location.spawn.z), rotation: new THREE.Euler(0, 0, 0) });
+  private placeThief({ x, z }: { x: number; z: number }): void {
+    this.pawn?.teleport({ position: new THREE.Vector3(x, 0.92, z), rotation: new THREE.Euler(0, 0, 0) });
     this.pawn?.resetCamera();
   }
 
@@ -424,6 +460,13 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     super.tickPrePhysics(dt);
     const { heist, stage, ui } = this;
     if (!stage || !ui) return;
+    if (this.state === 'crew') {
+      this.turned += dt * TURNTABLE;
+      // Starts nearly face on, and spends longest there.
+      if (this.pawn) this.pawn.pose = -0.25 + this.turned - Math.sin(this.turned) * 0.75;
+      stage.player.set(0, -50, 0);
+      return;
+    }
     if (this.state === 'title' || this.state === 'cinematic') {
       if (this.shown !== heist) {
         this.shown.tick(dt, { position: FAR_AWAY, feet: 0, sprinting: false, moving: false });

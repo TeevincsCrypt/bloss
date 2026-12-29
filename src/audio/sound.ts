@@ -4,6 +4,7 @@
  */
 import * as ENGINE from '@gnsx/genesys.js';
 
+import type { CrewId } from '../core/crew.js';
 import type { LocationId } from '../core/layout.js';
 
 const SOUNDS = {
@@ -32,6 +33,38 @@ const VOICES = {
   'arrive-street': '@project/assets/sounds/voice-arrive-street.mp3', 'arrive-harbour': '@project/assets/sounds/voice-arrive-harbour.mp3',
   'arrive-museum': '@project/assets/sounds/voice-arrive-museum.mp3', finale: '@project/assets/sounds/voice-finale.mp3',
 } as const;
+
+/** The storyteller's lines in the voices of the rest of the crew. Shade's are in `VOICES`. */
+const CREW_VOICES: Partial<Record<CrewId, Partial<Record<VoiceId, string>>>> = {
+  ruby: {
+    'story-1': '@project/assets/sounds/voice-ruby-story-1.mp3', 'story-2': '@project/assets/sounds/voice-ruby-story-2.mp3',
+    'story-3': '@project/assets/sounds/voice-ruby-story-3.mp3', 'story-4': '@project/assets/sounds/voice-ruby-story-4.mp3',
+    'story-5': '@project/assets/sounds/voice-ruby-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-ruby-arrive-street.mp3',
+    'arrive-harbour': '@project/assets/sounds/voice-ruby-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-ruby-arrive-museum.mp3',
+    finale: '@project/assets/sounds/voice-ruby-finale.mp3',
+  },
+  titan: {
+    'story-1': '@project/assets/sounds/voice-titan-story-1.mp3', 'story-2': '@project/assets/sounds/voice-titan-story-2.mp3',
+    'story-3': '@project/assets/sounds/voice-titan-story-3.mp3', 'story-4': '@project/assets/sounds/voice-titan-story-4.mp3',
+    'story-5': '@project/assets/sounds/voice-titan-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-titan-arrive-street.mp3',
+    'arrive-harbour': '@project/assets/sounds/voice-titan-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-titan-arrive-museum.mp3',
+    finale: '@project/assets/sounds/voice-titan-finale.mp3',
+  },
+  pixel: {
+    'story-1': '@project/assets/sounds/voice-pixel-story-1.mp3', 'story-2': '@project/assets/sounds/voice-pixel-story-2.mp3',
+    'story-3': '@project/assets/sounds/voice-pixel-story-3.mp3', 'story-4': '@project/assets/sounds/voice-pixel-story-4.mp3',
+    'story-5': '@project/assets/sounds/voice-pixel-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-pixel-arrive-street.mp3',
+    'arrive-harbour': '@project/assets/sounds/voice-pixel-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-pixel-arrive-museum.mp3',
+    finale: '@project/assets/sounds/voice-pixel-finale.mp3',
+  },
+  ace: {
+    'story-1': '@project/assets/sounds/voice-ace-story-1.mp3', 'story-2': '@project/assets/sounds/voice-ace-story-2.mp3',
+    'story-3': '@project/assets/sounds/voice-ace-story-3.mp3', 'story-4': '@project/assets/sounds/voice-ace-story-4.mp3',
+    'story-5': '@project/assets/sounds/voice-ace-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-ace-arrive-street.mp3',
+    'arrive-harbour': '@project/assets/sounds/voice-ace-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-ace-arrive-museum.mp3',
+    finale: '@project/assets/sounds/voice-ace-finale.mp3',
+  },
+};
 
 /** Short loops that fade in with danger. */
 const LOOPS = { alarm: '@project/assets/sounds/alarm-loop.wav', drone: '@project/assets/sounds/drone-loop.wav', heartbeat: '@project/assets/sounds/heartbeat-loop.wav' } as const;
@@ -138,14 +171,14 @@ export class HeistAudio extends ENGINE.SceneNode {
   }
 
   /** One line at a time: a new one cuts off the last. The music steps back while anyone speaks. */
-  public say(id: VoiceId, volume = 1): void {
+  public say(id: VoiceId, volume = 1, crew: CrewId = 'shade'): void {
     const audio = this.getWorld()?.globalAudioManager;
     if (!audio) return;
     this.hush();
     const line = ++this.lines;
     this.duckLeft = 2.8;
     this.applyMix(0.15);
-    void audio.playGlobalSound(VOICES[id], { volume, bus: 'Voice' }).then(handle => {
+    void audio.playGlobalSound(CREW_VOICES[crew]?.[id] ?? VOICES[id], { volume, bus: 'Voice' }).then(handle => {
       if (line === this.lines) this.voice = handle;
       else if (handle) audio.stopSound(handle);
     });

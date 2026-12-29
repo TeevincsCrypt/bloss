@@ -1,6 +1,7 @@
 /** Every menu, plus the HUD. The game mode decides which is showing; this only draws it and reports clicks. */
 import * as ENGINE from '@gnsx/genesys.js';
 
+import { CREW, CREW_IDS } from '../core/crew.js';
 import { SHIFTS, UPGRADES } from '../core/tuning.js';
 import { IMPORTED_MODELS } from '../data-models.js';
 
@@ -8,16 +9,20 @@ import { button, clock, el, money, setHidden, setText, setVar } from './dom.js';
 import { Hud } from './hud.js';
 import { CSS } from './styles.js';
 
+import type { CrewId } from '../core/crew.js';
 import type { HeistResult } from '../core/heist.js';
 import type { Progression, SaveData } from '../core/progression.js';
 import type { UpgradeId } from '../core/tuning.js';
 
-export type ScreenId = 'loading' | 'title' | 'cinematic' | 'playing' | 'paused' | 'result';
+export type ScreenId = 'loading' | 'title' | 'crew' | 'cinematic' | 'playing' | 'paused' | 'result';
 type PanelId = 'how' | 'upgrades' | 'credits';
 
 export interface UiEvents {
   /** `again` when the same run is only being restarted. */
   onPlay(shift: number, again: boolean): void;
+  /** Opens the line-up. */
+  onCrew(): void;
+  onChoose(id: CrewId): void;
   onIntro(): void;
   onSkip(): void;
   onResume(): void;
@@ -46,6 +51,8 @@ export class GameUi {
   private readonly previous: HTMLButtonElement;
   private readonly next: HTMLButtonElement;
   private readonly playButton: HTMLButtonElement;
+  private readonly crewCard = el('div', 'who');
+  private readonly crewFaces = new Map<CrewId, HTMLButtonElement>();
   private readonly records = el('div', 'records');
   private readonly shop = el('div', 'shop');
   private readonly shopPurse = el('div', 'purse');
@@ -73,13 +80,23 @@ export class GameUi {
     this.next = button('›', '', click(() => this.chooseShift(1)));
     this.previous.setAttribute('aria-label', 'Previous shift');
     this.next.setAttribute('aria-label', 'Next shift');
-    this.playButton = button('PLAY', 'primary', click(() => events.onPlay(this.shift, false)));
+    this.playButton = button('PLAY', 'primary', click(() => events.onCrew()));
     const title = el('div', 'screen title',
       el('h1', 'logo', 'BLOSS'),
       el('p', 'tagline', 'The greedier you get, the harder it gets.'),
       el('div', 'shift plate', this.previous, el('div', '', this.shiftName, this.shiftBlurb), this.next),
       el('div', 'menu', this.playButton, button('HOW TO PLAY', '', open('how')), button('UPGRADES', '', open('upgrades')), button('WATCH INTRO', '', click(() => events.onIntro())), button('CREDITS', '', open('credits'))),
       this.records);
+
+    // Line-up
+    for (const id of CREW_IDS) {
+      const face = button('', `face face-${id}`, click(() => this.choose(id)));
+      face.append(el('span', '', CREW[id].name));
+      this.crewFaces.set(id, face);
+    }
+    const crew = el('div', 'screen crew',
+      el('div', 'label', 'CHOOSE YOUR THIEF'), this.crewCard, el('div', 'faces', ...this.crewFaces.values()),
+      el('div', 'row', button('START HEIST', 'primary', click(() => events.onPlay(this.shift, false))), button('BACK', 'secondary', click(() => events.onMenu()))));
 
     // Pause
     const paused = el('div', 'screen modal', el('div', 'card plate',
@@ -90,7 +107,7 @@ export class GameUi {
 
     this.screens = {
       loading: el('div', 'loading', el('div', 'logo', 'BLOSS'), el('div', 'label', 'CASING THE CITY...')),
-      title, paused,
+      title, crew, paused,
       cinematic: el('div', 'cinematic', el('i', 'bar-top'), el('i', 'bar-bottom'), this.placeCard, this.filmLogo, this.subtitle, el('div', 'skip label', this.isTouch ? 'TAP TO SKIP' : 'SPACE OR CLICK TO SKIP')),
       result: el('div', 'screen modal', this.resultCard),
     };
@@ -120,6 +137,7 @@ export class GameUi {
     for (const panel of Object.values(this.panels)) panel.hidden = true;
     this.applyTouch();
     window.addEventListener('pointerdown', this.pressed);
+    window.addEventListener('keydown', this.crewKeys);
     this.coarse?.addEventListener('change', this.applyTouch);
     this.refreshTitle();
     this.show('loading');
@@ -134,6 +152,7 @@ export class GameUi {
 
   public destroy(): void {
     window.removeEventListener('pointerdown', this.pressed);
+    window.removeEventListener('keydown', this.crewKeys);
     this.coarse?.removeEventListener('change', this.applyTouch);
     this.root.remove();
     this.style.remove();
@@ -156,7 +175,38 @@ export class GameUi {
     for (const [id, node] of Object.entries(this.screens)) setHidden(node, id !== screen);
     setHidden(this.hud.root, screen !== 'playing' && screen !== 'paused');
     if (screen === 'title') this.refreshTitle();
+    if (screen === 'crew') this.refreshCrew();
   }
+
+  // ---------------------------------------------------------------- line-up
+
+  private choose(id: CrewId): void {
+    if (id === this.progression.data.crew) return;
+    this.events.onChoose(id);
+    this.refreshCrew();
+  }
+
+  private refreshCrew(): void {
+    const id = this.progression.data.crew;
+    const { name, role, story, good, bad } = CREW[id];
+    this.crewCard.replaceChildren(el('b', 'display', name), el('p', 'tagline', role), el('p', '', story), el('p', 'good', good), el('p', 'bad', bad));
+    for (const [other, face] of this.crewFaces) {
+      face.classList.toggle('on', other === id);
+      face.setAttribute('aria-pressed', String(other === id));
+    }
+  }
+
+  /** Arrows or A and D look along the line, Enter starts, Escape goes back. */
+  private readonly crewKeys = (e: KeyboardEvent): void => {
+    if (this.current !== 'crew' || e.repeat) return;
+    const step = ['ArrowRight', 'KeyD'].includes(e.code) ? 1 : ['ArrowLeft', 'KeyA'].includes(e.code) ? -1 : 0;
+    if (step !== 0) this.choose(CREW_IDS[(CREW_IDS.indexOf(this.progression.data.crew) + step + CREW_IDS.length) % CREW_IDS.length]);
+    else if (e.code === 'Enter') this.events.onPlay(this.shift, false);
+    else if (e.code === 'Escape') this.events.onMenu();
+    else return;
+    // The buttons must not take the same press as a click.
+    e.preventDefault();
+  };
 
   // ---------------------------------------------------------------- films
 
@@ -200,7 +250,7 @@ export class GameUi {
     const stat = (label: string, value: string): HTMLElement => el('div', '', el('span', 'label', label), el('b', '', value));
     const time = clock(result.time);
     const again = button(result.success ? 'STEAL AGAIN' : 'TRY AGAIN', 'primary', () => { events.onClick(); events.onPlay(unlocked ?? this.shift, unlocked === null); });
-    const row = el('div', 'row', again, button('UPGRADES', 'secondary', () => { events.onClick(); this.openPanel('upgrades'); }), button('MAIN MENU', 'secondary', () => { events.onClick(); events.onMenu(); }));
+    const row = el('div', 'row', again, button('UPGRADES', 'secondary', () => { events.onClick(); this.openPanel('upgrades'); }), button('CHANGE THIEF', 'secondary', () => { events.onClick(); events.onCrew(); }), button('MAIN MENU', 'secondary', () => { events.onClick(); events.onMenu(); }));
     if (result.success) {
       const badges = [result.perfect && 'PERFECT HEIST', result.finalSecond && 'FINAL SECOND', result.impossible && 'IMPOSSIBLE HAUL', result.gotRelic && 'BLOSS RELIC STOLEN',
         ...broken.map(name => `NEW RECORD: ${name}`), unlocked !== null && `UNLOCKED: ${SHIFTS[unlocked].name}`].filter((b): b is string => typeof b === 'string');
@@ -284,6 +334,7 @@ export class GameUi {
     return this.panel('HOW TO PLAY',
       el('ul', 'rules',
         rule('Four places to rob.', 'Break out of prison, then hit the street, the harbour and the BLOSS Museum.'),
+        rule('Five thieves.', 'Pick one before each heist. Each has a strength and a weakness.'),
         rule('Steal.', 'Walk up to a case and press E. Everything you take fills the Greed Meter.'),
         rule('Greed wakes security.', 'Each level adds cameras, lasers, drones or shutters. It never goes back down.'),
         rule('Stay out of the light.', 'Cones on the floor show exactly what cameras and drones can see. A full detection bar ends the heist.'),
@@ -320,9 +371,9 @@ export class GameUi {
       line('BLOSS', 'was made for The Sandbox "Steal a..." Game Jam.'),
       line('Engine:', 'Genesys.js, the engine of The Sandbox Studio.'),
       line('Prison, street, harbour, museum and artefacts:', 'original models, built in code for this game.'),
-      line('Thief:', 'original costume on the Genesys mannequin.'),
+      line('The crew:', 'five original costumes on the Genesys mannequin.'),
       line('Music, ambience and sound effects:', 'original, synthesised for this game.'),
-      line('Announcer and narrator:', 'synthetic voices made with Kokoro-82M (Apache 2.0).'),
+      line('Announcer and crew:', 'synthetic voices made with Kokoro-82M (Apache 2.0).'),
       line('Typefaces:', 'Orbitron and Rajdhani, SIL Open Font License 1.1.'),
       ...Object.values(IMPORTED_MODELS).map(m => line(`${m.title}:`, `${m.source}. ${m.license}`))));
   }

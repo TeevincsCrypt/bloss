@@ -7,6 +7,7 @@ import { newSave } from '../core/progression.js';
 
 import { Effects } from './effects.js';
 import { ExhibitsView } from './exhibits-view.js';
+import { buildLineup, LINEUP_LIGHTS } from './lineup.js';
 import { COLOR } from './palette.js';
 import { LOOKS } from './places/index.js';
 import { Rain } from './rain.js';
@@ -49,6 +50,7 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
   private readonly places = new Map<LocationId, Place>();
   private materials: Materials | null = null;
   private place: Place | null = null;
+  private lineup: THREE.Group | null = null;
   private readonly rain = new Rain();
   private readonly ambient = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   private readonly key = new THREE.DirectionalLight(0xffffff, 1);
@@ -64,6 +66,20 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
     this.heist = heist;
     if (this.materials) this.enter(heist.location.id);
     this.place?.exhibits.reset();
+  }
+
+  /** Shows the police line-up instead of a place, until the next `show`. */
+  public showLineup(): void {
+    if (!this.materials || !this.lineup) return;
+    for (const { group } of this.places.values()) group.visible = false;
+    this.lineup.visible = true;
+    this.rain.mesh.visible = false;
+    this.ambient.color.setHex(0xd8ccff);
+    this.ambient.groundColor.setHex(0x3a3050);
+    this.key.color.setHex(0xe4dcff);
+    this.neon.setHex(COLOR.violet);
+    this.arrange(LINEUP_LIGHTS);
+    this.setCell(true);
   }
 
   /** Light and an open cell, for play; or a locked cell, for the films that open it. */
@@ -106,6 +122,9 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
       root.add(light);
       return { light, base: new THREE.Color(), power: 1 };
     });
+    this.lineup = buildLineup(this.materials);
+    this.lineup.visible = false;
+    root.add(this.lineup);
     this.enter(this.heist.location.id);
     return root;
   }
@@ -128,13 +147,22 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
 
   private enter(id: LocationId): void {
     const place = this.placeFor(this.heist);
-    if (place === this.place) return;
+    if (place === this.place && !this.lineup?.visible) return;
     this.place = place;
+    if (this.lineup) this.lineup.visible = false;
     for (const [other, { group }] of this.places) group.visible = other === id;
     const { sky, lights, neon, rain } = place.look;
     this.ambient.color.setHex(sky.above);
     this.ambient.groundColor.setHex(sky.below);
     this.key.color.setHex(sky.moon);
+    this.arrange(lights);
+    this.neon.setHex(neon);
+    this.blend = 0;
+    this.power = 1;
+    this.rain.mesh.visible = rain === true;
+  }
+
+  private arrange(lights: PlaceLook['lights']): void {
     this.lights.forEach((entry, i) => {
       const [x, y, z, hex, intensity, reach] = lights[i];
       entry.light.position.set(x, y, z);
@@ -142,10 +170,6 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
       entry.base.setHex(hex);
       entry.power = intensity;
     });
-    this.neon.setHex(neon);
-    this.blend = 0;
-    this.power = 1;
-    this.rain.mesh.visible = rain === true;
   }
 
   protected override updateObject(_object: THREE.Object3D, dt: number): void {
@@ -169,7 +193,7 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
 
     const mood = MOOD[heist.level - 1];
     const ease = Math.min(1, dt * 2.2);
-    this.neon.lerp(this.wanted.setHex(heist.level === 1 ? place.look.neon : mood.neon), ease);
+    this.neon.lerp(this.wanted.setHex(this.lineup?.visible ? COLOR.violet : heist.level === 1 ? place.look.neon : mood.neon), ease);
     this.blend += (mood.blend - this.blend) * ease;
     this.power += (mood.power - this.power) * ease;
     this.lightning = Math.max(0, this.lightning - dt);
