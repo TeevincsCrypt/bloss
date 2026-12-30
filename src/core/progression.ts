@@ -23,7 +23,8 @@ export interface SaveData {
   unlockedShift: number;     // highest shift index the player may choose
   records: Records;
   settings: { music: number; sfx: number; sensitivity: number };
-  seenIntro: boolean;
+  /** Has played the opening. */
+  seenPrologue: boolean;
   crew: CrewId;              // who the player is
 }
 
@@ -36,7 +37,7 @@ export function newSave(): SaveData {
     unlockedShift: 0,
     records: { bestHaul: 0, mostArtefacts: 0, fastestEscape: 0, highestGreed: 0, heists: 0, relics: 0 },
     settings: { music: 0.7, sfx: 0.9, sensitivity: 1 },
-    seenIntro: false,
+    seenPrologue: false,
     crew: 'shade',
   };
 }
@@ -60,7 +61,7 @@ export function parseSave(raw: string | null): SaveData {
   }
   save.credits = Math.floor(number(data.credits, 0, 0, 1e9));
   save.unlockedShift = Math.floor(number(data.unlockedShift, 0, 0, SHIFTS.length - 1));
-  save.seenIntro = data.seenIntro === true;
+  save.seenPrologue = data.seenPrologue === true;
   save.crew = CREW_IDS.find(id => id === data.crew) ?? 'shade';
   const upgrades = record(data.upgrades);
   for (const id of Object.keys(UPGRADES) as UpgradeId[]) {

@@ -45,6 +45,7 @@ export class Hud {
   private readonly caption = el('div', 'caption');
   private readonly jamHint = el('div', '', 'Jammer', el('kbd', '', 'Q'));
   private readonly dropHint = el('div', '', 'Drop cheapest', el('kbd', '', 'G'));
+  private readonly pauseText = el('span', '', 'Pause');
   private readonly markerText = el('span');
   private readonly markerBox = el('div', '', el('i'), this.markerText);
   private readonly marker = el('div', 'marker', this.markerBox);
@@ -76,10 +77,12 @@ export class Hud {
       el('div', 'mission plate', this.goal, el('div', 'row', this.count, this.bag), this.bagBar, this.loot),
       el('div', 'money plate', el('div', 'label', 'CARRYING'), this.value, this.time),
       this.marker, this.eye, this.countdown, this.look, this.prompt, this.greed, this.caption, this.banner,
-      el('div', 'hints', this.jamHint, this.dropHint, el('div', '', 'Sprint', el('kbd', '', 'SHIFT')), el('div', '', 'Pause', el('kbd', '', 'ESC'))),
+      el('div', 'hints', this.jamHint, this.dropHint, el('div', '', 'Sprint', el('kbd', '', 'SHIFT')), el('div', '', this.pauseText, el('kbd', '', 'ESC'))),
     );
     this.reset();
   }
+
+  public setSkippable(on: boolean): void { setText(this.pauseText, on ? 'Pause / skip' : 'Pause'); }
 
   public reset(): void {
     this.queue.length = 0;
@@ -140,10 +143,11 @@ export class Hud {
 
     setVar(this.root, '--level', LEVEL_COLORS[heist.level - 1]);
     const { carried } = heist;
-    const goal = carried.length === 0 ? 'Steal something. Anything.'
+    const { guide } = heist;
+    const goal = guide?.goal ?? (carried.length === 0 ? 'Steal something. Anything.'
       : heist.extraction ? 'Hold the pad'
         : heist.level >= 5 ? 'Get to the extraction pad!'
-          : 'Steal more, or escape while you can';
+          : 'Steal more, or escape while you can');
     setText(this.goal, goal);
     setText(this.count, `STOLEN ${carried.length}/${heist.exhibits.length}`);
     setText(this.bag, `BAG ${heist.carriedWeight}/${heist.capacity}`);
@@ -165,12 +169,12 @@ export class Hud {
     setHidden(this.dropHint, carried.length === 0);
     setHidden(this.look, !pointerFree || touch);
 
-    const showMarker = marker !== null && carried.length > 0 && !heist.extraction && !heist.onPad();
+    const showMarker = marker !== null && (guide ? guide.marker !== null : carried.length > 0 && !heist.extraction && !heist.onPad());
     setHidden(this.marker, !showMarker);
     if (showMarker) {
       this.markerBox.style.left = `${(marker.x * 100).toFixed(2)}cqw`;
       this.markerBox.style.top = `${(marker.y * 100).toFixed(2)}cqh`;
-      setText(this.markerText, `EXIT ${Math.round(marker.distance)}m`);
+      setText(this.markerText, `${guide?.marker?.label ?? 'EXIT'} ${Math.round(marker.distance)}m`);
     }
 
     setHidden(this.countdown, !heist.extraction);

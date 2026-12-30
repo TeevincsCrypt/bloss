@@ -4,7 +4,7 @@
 
 | Status | Features |
 | --- | --- |
-| **Fully implemented** | Cinematic intro and arrivals; four places (prison, street, harbour, museum); five thieves to choose from, each with a strength, a weakness and a voice; 42 artefacts of 12 kinds; bag and weight; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
+| **Fully implemented** | A playable opening and short films; four places (prison, street, harbour, museum); five thieves to choose from, each with a strength, a weakness and a voice; 42 artefacts of 12 kinds; bag and weight; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
 | **Partially implemented** | Gamepad (mapped, untested). Saves (this browser only) |
 | **Needs something from you** | Upload and publishing. Online leaderboards (boards are created in the Studio) |
 | **Not implemented** | Human guards (optional in the brief). Store and payments. ElevenLabs and Suno audio (the game has its own finished audio) |
@@ -37,10 +37,10 @@ The rules allow controls, session length and up to three features. Judges give a
 > **Controls:** WASD, mouse, E to steal and escape, Shift to sprint, Space to jump floor lasers, G to drop your cheapest item.
 > **Session:** 1 to 4 minutes a heist.
 > **1. The Greed Meter is the difficulty setting.** Every theft wakes real security: cameras, then lasers and shutters, then drones, then lockdown.
-> **2. Four places, one story.** A film opens in Cell 117 and hands you the thief as the door slides open. Then a neon street, a cargo ship and the BLOSS Museum, where lifting the Relic means total lockdown. Any key skips a film.
+> **2. Four places, one story.** You start on the night it went wrong: take the Relic, run, and watch every door slam. Three years later the lights go out in Cell 117, and the door slides open. Then a neon street, a cargo ship and the BLOSS Museum, where lifting the Relic means total lockdown. Any key skips a film, and the pause menu skips the opening job.
 > **3. Loot has weight.** A full bag slows you by 30%.
 
-The museum opens after three escapes, so a five-minute judge may only reach the street.
+The first minute is the Relic job itself: the vault, the theft, total lockdown and the chase. You are meant to be caught. The museum opens again after three escapes, so a five-minute judge will probably reach the street.
 
 If you enter a Meshy category, say: "The BLOSS Relic, the prize the whole game builds up to, was generated with Meshy."
 

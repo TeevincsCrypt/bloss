@@ -43,6 +43,8 @@ export interface DroneState {
   waypoint: number; unseen: number; bootLeft: number; heat: number; coolLeft: number; searchLeft: number; target: Vec2;
 }
 
+export interface Guide { goal: string; marker: { point: Vec2; label: string } | null }
+
 export type HeistEvent =
   | { type: 'steal-start'; exhibit: ExhibitState }
   | { type: 'steal-cancel' }
@@ -82,7 +84,7 @@ export interface HeistResult {
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
-const distance = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.z - b.z);
+export const distance = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function levelForGreed(greed: number): number {
   let level = 1;
@@ -122,7 +124,7 @@ export class Heist {
   public readonly shutters = new Map<string, number>();
 
   private events: HeistEvent[] = [];
-  private player: PlayerInput = { position: { x: 0, z: 0 }, feet: 0, sprinting: false, moving: false };
+  protected player: PlayerInput = { position: { x: 0, z: 0 }, feet: 0, sprinting: false, moving: false };
   private unseenFor = 0;
   private sightTime = 0;
   private laserCooldown = 0;
@@ -134,8 +136,8 @@ export class Heist {
   private fieldVersion = -1;
   private readonly droneFields = new Map<string, { target: Vec2; version: number; field: DistanceField }>();
 
-  constructor(public readonly shiftIndex: number, private readonly upgrades: UpgradeLevels, location?: Location, private readonly talent: Talent = NO_TALENT) {
-    this.shift = SHIFTS[Math.min(SHIFTS.length - 1, Math.max(0, shiftIndex))];
+  constructor(public readonly shiftIndex: number, private readonly upgrades: UpgradeLevels, location?: Location, private readonly talent: Talent = NO_TALENT, shift?: ShiftDef) {
+    this.shift = shift ?? SHIFTS[Math.min(SHIFTS.length - 1, Math.max(0, shiftIndex))];
     this.location = location ?? LOCATIONS[this.shift.location];
     this.nav = new Nav(this.location);
     this.player.position = { ...this.location.spawn };
@@ -173,6 +175,9 @@ export class Heist {
     const load = Math.min(1, this.carriedWeight / this.capacity);
     return this.talent.speed * (1 + this.upgrades.boots * UPGRADE_EFFECT.bootsPerLevel) * (1 - PLAYER.heavyPenalty * load);
   }
+
+  /** What to do next and where, when a story decides that. Null leaves it to the player. */
+  public get guide(): Guide | null { return null; }
 
   public onPad(p: Vec2 = this.player.position): boolean { return distance(p, this.location.pad) <= EXTRACTION.radius; }
 
@@ -506,7 +511,7 @@ export class Heist {
   }
 
   /** Sends the closest awake drones to where the player is now. */
-  private summonDrones(count: number): void {
+  protected summonDrones(count: number): void {
     this.drones
       .filter(d => d.mode === 'patrol' || d.mode === 'search')
       .sort((a, b) => distance(a.position, this.player.position) - distance(b.position, this.player.position))
@@ -634,6 +639,8 @@ export class Heist {
     if (e.left <= 0) this.succeed();
   }
 
+  protected push(event: HeistEvent): void { this.events.push(event); }
+
   private finish(success: boolean, reason: string): void {
     const items = this.carried.map(e => ({ name: e.info.name, value: e.value }));
     const haul = this.carriedValue;
@@ -664,7 +671,7 @@ export class Heist {
   }
 
   private succeed(): void { this.finish(true, 'Extracted'); }
-  private fail(reason: string): void { this.finish(false, reason); }
+  protected fail(reason: string): void { this.finish(false, reason); }
 }
 
 /** Sweep clocks live here so a camera keeps its place when security speeds it up. */

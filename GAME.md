@@ -24,7 +24,7 @@ Walk in, choose what to risk, reach the extraction pad. Bank the haul, buy upgra
 | 4 Gala Night | The BLOSS Museum | Diamond Chamber or Royal Vault, and the Relic |
 | 5 Maximum Security | The museum again, everything sooner | How much is enough |
 
-**Story:** the thief is in Cell 117 for the Relic job, unfinished. The intro shows the cell, the city outside and the Relic. The lights go out, the door opens, and the player has control on the same shot. Each later place gets about five seconds of arrival. Every film can be skipped, and a retry never repeats one.
+**Story:** three years ago the thief tried to steal the Relic. The player plays that job: a five-second film, the walk to the vault, the theft, the run, and every door slamming. A twelve-second film follows, to Cell 117 three years later. The lights go out, the door opens, and the player has control on the same shot. The job cannot be won, costs nothing, and never counts as a failed heist. It plays once, can be skipped from the pause menu, and PLAY THE OPENING repeats it. Each later place gets about five seconds of arrival. Every film can be skipped, and a retry never repeats one.
 
 ## Greed
 
@@ -58,11 +58,12 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 ## Decisions
 
 - *Assumed:* no human guards. The brief made them optional and asked for cameras, lasers and drones first.
-- *Assumed:* places are shifts, in story order, so the Relic comes after three escapes. Judges who play five minutes may only reach the street, so the intro shows everything.
+- *Assumed:* places are shifts, in story order, so the Relic comes after three escapes. The opening puts the Relic, the lockdown and the chase in the first minute, for judges who only play five.
+- The opening is played, not watched. It runs on the ordinary rules with one weak shift of its own (`src/core/prologue.ts`), and teaches moving, stealing and running.
 - *Assumed:* every thief is free from the start, so a judge can try them all and nothing is pay-to-win. Whoever you pick tells the story in their own voice.
 - *Assumed:* the music is written in code. It is original, free, and works without any service.
 - *Assumed:* the jammer is sold for credits only, never real money.
 
 ## Now
 
-Playable from the intro to the results in all four places. The Relic is a Meshy model. Next: a Play session in the Studio, then publishing.
+Playable from the Relic job to the results in all four places. The Relic is a Meshy model. Next: the "One more?" choice on the pad (31 December), the hideout (2 January), a Play session in the Studio, then publishing.

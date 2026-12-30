@@ -8,7 +8,8 @@ Tested 27 and 29 December 2026 on the compiled bundle made by the official `gene
 
 | Area | Checked |
 | --- | --- |
-| Intro and films | The whole intro plays with its five lines, power cut, cell door and title, and hands over in the cell with the clock at zero; skipped by key, click, Escape and tap; plays once by itself, again from the menu; a retry shows no film |
+| Opening | Played through by keyboard as each of the five thieves, and by touch (the touch run was placed beside the Relic, not walked there): film, hints, theft, lockdown, doors slam, film, cell. Nothing is banked or recorded, and the breakout works after it. Skipped from the pause menu, repeated from the main menu, and a player who does nothing is still caught |
+| Films | Lines, power cut, cell door, title and score all play; skipped by key, click, Escape and tap; a retry shows no film |
 | Places | Prison and harbour robbed and escaped, the street and museum robbed; walls and side-door shutters block in each new place; changing place leaves nothing solid behind |
 | Music | Each place plays its own suite, the layers follow the security level, the intro score stops when play starts; every level measured between -18 and -23 dB on the music channel |
 | Choosing a thief | By arrow keys, click and tap; at desktop, phone and upright phone size nothing is cut off; the bonus works in play; Ruby's own voice tells the story; CHANGE THIEF after a heist; the choice survives a reload |
@@ -25,7 +26,7 @@ Also: touch stick, touch buttons and pause, title and film at phone size; every 
 
 In some of these checks the script placed the thief or held detection down to reach a situation quickly. The prison and harbour runs, a museum run and the maxed-out Relic run were played end to end with keys only, steered by a script that knows the map.
 
-## Rules: 34 of 34 automated tests pass (`pnpm test`)
+## Rules: 36 of 36 automated tests pass (`pnpm test`)
 
 They cover greed, weight, every security level, lasers, drones, the jammer, extraction, time-out, banking exactly once, damaged saves, each upgrade having an effect, every place being robbable, and every artefact and exit being reachable with the side doors shut.
 

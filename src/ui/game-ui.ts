@@ -23,7 +23,9 @@ export interface UiEvents {
   /** Opens the line-up. */
   onCrew(): void;
   onChoose(id: CrewId): void;
+  /** Plays the opening again. */
   onIntro(): void;
+  onSkipPrologue(): void;
   onSkip(): void;
   onResume(): void;
   onMenu(): void;
@@ -53,6 +55,8 @@ export class GameUi {
   private readonly playButton: HTMLButtonElement;
   private readonly crewCard = el('div', 'who');
   private readonly crewFaces = new Map<CrewId, HTMLButtonElement>();
+  private readonly restart: HTMLButtonElement;
+  private readonly skipPrologue: HTMLButtonElement;
   private readonly records = el('div', 'records');
   private readonly shop = el('div', 'shop');
   private readonly shopPurse = el('div', 'purse');
@@ -85,7 +89,7 @@ export class GameUi {
       el('h1', 'logo', 'BLOSS'),
       el('p', 'tagline', 'The greedier you get, the harder it gets.'),
       el('div', 'shift plate', this.previous, el('div', '', this.shiftName, this.shiftBlurb), this.next),
-      el('div', 'menu', this.playButton, button('HOW TO PLAY', '', open('how')), button('UPGRADES', '', open('upgrades')), button('WATCH INTRO', '', click(() => events.onIntro())), button('CREDITS', '', open('credits'))),
+      el('div', 'menu', this.playButton, button('HOW TO PLAY', '', open('how')), button('UPGRADES', '', open('upgrades')), button('PLAY THE OPENING', '', click(() => events.onIntro())), button('CREDITS', '', open('credits'))),
       this.records);
 
     // Line-up
@@ -99,9 +103,11 @@ export class GameUi {
       el('div', 'row', button('START HEIST', 'primary', click(() => events.onPlay(this.shift, false))), button('BACK', 'secondary', click(() => events.onMenu()))));
 
     // Pause
+    this.restart = button('RESTART HEIST', 'secondary', click(() => events.onPlay(this.shift, true)));
+    this.skipPrologue = button('SKIP TO THE BREAKOUT', 'secondary', click(() => events.onSkipPrologue()));
     const paused = el('div', 'screen modal', el('div', 'card plate',
       el('h2', '', 'PAUSED'),
-      el('div', 'row', button('RESUME', 'primary', click(() => events.onResume())), button('RESTART HEIST', 'secondary', click(() => events.onPlay(this.shift, true))),
+      el('div', 'row', button('RESUME', 'primary', click(() => events.onResume())), this.restart, this.skipPrologue,
         button('CONTROLS', 'secondary', open('how')), button('MAIN MENU', 'secondary', click(() => events.onMenu()))),
       this.buildSettings()));
 
@@ -235,6 +241,13 @@ export class GameUi {
   private readonly pressed = (): void => { if (this.current === 'cinematic') this.events.onSkip(); };
 
   public setFade(opacity: number): void { setVar(this.fade, '--o', String(opacity)); }
+
+  /** The opening can be skipped, but not restarted. */
+  public setPrologue(on: boolean): void {
+    setHidden(this.restart, on);
+    setHidden(this.skipPrologue, !on);
+    this.hud.setSkippable(on);
+  }
 
   public setJammer(available: boolean): void { this.jamButton.style.visibility = available ? 'visible' : 'hidden'; }
 

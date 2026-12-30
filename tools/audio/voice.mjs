@@ -34,10 +34,8 @@ const LINES = {
 };
 /** The thief, telling the story over the cinematics. */
 const STORY = {
+  'heist-1': 'One museum. One night. One Relic. What could go wrong?',
   'story-1': 'They locked me up... for a crime I hadn\'t finished yet.',
-  'story-2': 'Three years. Same cell. Same four walls.',
-  'story-3': 'And out there, a whole city... leaving its doors unlocked.',
-  'story-4': 'And at the end of it all: the Bloss Relic.',
   'story-5': 'Tonight, the lights go out. And I walk.',
   'arrive-street': 'Downtown. Diamonds in the window, cash in the bank. They never learn.',
   'arrive-harbour': 'A ship full of gold leaves at dawn. It is going to leave empty.',

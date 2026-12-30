@@ -3,7 +3,7 @@ import * as ENGINE from '@gnsx/genesys.js';
 import * as THREE from 'three';
 
 import { HeistAudio } from './audio/sound.js';
-import { ARRIVALS, INTRO, TOUR } from './cinematics.js';
+import { ARRIVALS, CAPTURE, PROLOGUE, TOUR } from './cinematics.js';
 import { CinemaCamera } from './cinema-camera.js';
 import { buildColliders, buildGround, doorCollider } from './colliders.js';
 import { CREW } from './core/crew.js';
@@ -11,6 +11,7 @@ import { Heist } from './core/heist.js';
 import { roomAt } from './core/layout.js';
 import { LOCATIONS } from './core/locations/index.js';
 import { newSave, Progression } from './core/progression.js';
+import { Prologue } from './core/prologue.js';
 import { EXTRACTION, PLAYER, SHIFTS } from './core/tuning.js';
 import { ThiefController } from './thief-controller.js';
 import { ThiefPawn } from './thief.js';
@@ -23,7 +24,7 @@ import type { HeistActions } from './thief-controller.js';
 import type { VoiceId } from './audio/sound.js';
 import type { Cue, Scene, Shot } from './cinematics.js';
 import type { HeistEvent, HeistResult } from './core/heist.js';
-import type { LocationId } from './core/layout.js';
+import type { LocationId, Vec2 } from './core/layout.js';
 import type { KeyValueStore } from './core/progression.js';
 import type { ScreenId } from './ui/game-ui.js';
 
@@ -36,8 +37,7 @@ const FAR_AWAY = { x: 900, z: 900 };
 const LINES: Record<VoiceId, string> = {
   'intro-prison': 'Lights out. All inmates, return to your cells.', 'intro-street': 'Curfew is in effect. Please go home.',
   'intro-harbour': 'Pier 9 is closed. Trespassers will be scanned.', 'intro-museum': 'Welcome to the BLOSS Museum. Please do not touch the exhibits.',
-  'story-1': 'They locked me up for a crime I hadn\'t finished yet.', 'story-2': 'Three years. Same cell. Same four walls.',
-  'story-3': 'And out there, a whole city, leaving its doors unlocked.', 'story-4': 'And at the end of it all: the BLOSS Relic.', 'story-5': 'Tonight, the lights go out. And I walk.',
+  'heist-1': 'One museum. One night. One Relic. What could go wrong?', 'story-1': 'They locked me up for a crime I hadn\'t finished yet.', 'story-5': 'Tonight, the lights go out. And I walk.',
   'arrive-street': 'Downtown. Diamonds in the window, cash in the bank. They never learn.', 'arrive-harbour': 'A ship full of gold leaves at dawn. It is going to leave empty.',
   'arrive-museum': 'The BLOSS Museum. This is the one they locked me up for.', finale: 'They wanted it back in its case. I prefer it in mine.',
   suspicious: 'Irregularity detected. Surveillance increased.',
@@ -88,7 +88,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
   private markerPoint = new THREE.Vector3();
   private markerDistance = 0;
   private markerAge = 1;
-  private markerField: { version: number; field: Int32Array } | null = null;
+  private markerField: { version: number; goal: Vec2; field: Int32Array } | null = null;
   private lastSecond = 99;
   private lastTick = 0;
   private greetedRun = false;
@@ -142,7 +142,11 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
         this.turned = 0;
         this.audio?.play('whoosh', 0.35, 1.3);
       },
-      onIntro: () => this.launchRun(0, 'intro'),
+      onIntro: () => this.launchRun(0, 'prologue'),
+      onSkipPrologue: () => {
+        this.rememberPrologue();
+        this.launchRun(0, 'arrival');
+      },
       onSkip: () => this.skip(),
       onResume: () => this.enter('playing'),
       onMenu: () => this.goToTitle(),
@@ -186,7 +190,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       if (!this.getWorld()) return;
     }
     this.goToTitle();
-    void this.audio.prepare('prison', !progression.data.seenIntro);
+    void this.audio.prepare(progression.data.seenPrologue ? 'prison' : 'museum', !progression.data.seenPrologue);
   }
 
   private findPawn(): ThiefPawn | null {
@@ -287,29 +291,37 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     this.stage?.focus.set(shot.to[0], shot.to[1], shot.to[2]).lerp(new THREE.Vector3(...shot.lookTo), 0.25);
   }
 
-  /** The only way a run starts. The first one opens with the intro; arriving anywhere else gets a few seconds of film. */
-  private launchRun(shift: number, film: 'none' | 'arrival' | 'intro'): void {
+  /** The only way a run starts from a menu. The very first one opens with the Relic job; arriving anywhere gets a few seconds of film. */
+  private launchRun(shift: number, film: 'none' | 'arrival' | 'prologue'): void {
     const { progression } = this;
+    const index = Math.min(shift, progression.data.unlockedShift);
+    const { talent } = CREW[progression.data.crew];
+    if (film === 'prologue' || (film === 'arrival' && index === 0 && !progression.data.seenPrologue)) this.launch(() => new Prologue(talent), 'museum', PROLOGUE);
+    else {
+      const { location } = SHIFTS[index];
+      this.launch(() => new Heist(index, { ...progression.data.upgrades }, undefined, talent), location, film === 'none' ? null : ARRIVALS[location]);
+    }
+  }
+
+  /** Fades out, sets the place up and starts the film, or the run itself when there is none. */
+  private launch(make: () => Heist, location: LocationId, scene: Scene | null): void {
     if (this.starting || !this.ui || !this.stage || !this.findPawn()) return;
     this.starting = true;
     const world = this.getWorld();
     if (world) {
       world.paused = false;
-      // Only a press may lock the mouse, and this is it.
+      // Only a press may lock the mouse, and this is usually it.
       this.lockPointer(world);
     }
     this.ui.setFade(1);
-    const index = Math.min(shift, progression.data.unlockedShift);
-    const { location } = SHIFTS[index];
-    const scene = film === 'none' ? null : film === 'intro' || (index === 0 && !progression.data.seenIntro) ? INTRO : ARRIVALS[location];
     const wait = (ms: number): Promise<void> => new Promise(resolve => { setTimeout(resolve, ms); });
     // The film is cut to its music, so give that a moment to load. A slow network never holds the game up for long.
-    const loaded = Promise.race([this.audio?.prepare(location, scene === INTRO), wait(4000)]);
+    const loaded = Promise.race([this.audio?.prepare(location, scene?.score !== undefined), wait(4000)]);
     void Promise.all([wait(360), loaded]).then(() => {
       this.starting = false;
       if (!this.getWorld() || !this.ui || !this.stage) return;
-      this.ui.selectShift(index);
-      this.heist = new Heist(index, { ...progression.data.upgrades }, undefined, CREW[progression.data.crew].talent);
+      this.heist = make();
+      this.ui.selectShift(this.heist.shiftIndex);
       this.shown = this.heist;
       this.openDoors();
       this.buildSolid(location);
@@ -323,11 +335,25 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       this.markerField = null;
       this.ui.hud.reset();
       this.ui.setJammer(this.heist.jammerCharges > 0);
+      this.ui.setPrologue(this.heist instanceof Prologue);
       this.audio?.quiet(0.1);
+      // The breakout comes next, and it is cut to music.
+      if (this.heist instanceof Prologue) void this.audio?.prepare('prison', true);
       if (scene) this.playFilm(scene);
       else this.beginRun();
       this.ui.setFade(0);
     });
+  }
+
+  /** The arrest, three years, and the breakout. */
+  private jail(): void {
+    const { talent } = CREW[this.progression.data.crew];
+    this.launch(() => new Heist(0, { ...this.progression.data.upgrades }, undefined, talent), 'prison', CAPTURE);
+  }
+
+  private rememberPrologue(): void {
+    this.progression.data.seenPrologue = true;
+    this.progression.save();
   }
 
   private beginRun(): void {
@@ -348,7 +374,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     this.ui?.say('');
     this.stage?.setCell(false);
     this.enter('cinematic');
-    if (scene.score) void this.audio?.startScore();
+    if (scene.score !== undefined) void this.audio?.startScore(scene.score);
     else this.audio?.music(this.heist.location.id, 1, 0.9);
     if (this.camera) this.camera.startRoom = roomAt(this.heist.location, this.heist.location.spawn);
     this.camera?.run(scene.shots, shot => {
@@ -366,9 +392,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
 
   private endFilm(skipped: boolean): void {
     if (!this.film) return;
-    if (this.film.scene === INTRO) {
-      this.progression.data.seenIntro = true;
-      this.progression.save();
+    if (this.film.scene === CAPTURE) {
+      this.rememberPrologue();
       this.audio?.stopScore(skipped ? 0.5 : 2);
     }
     if (skipped) {
@@ -388,7 +413,11 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       ui?.say(LINES[line]);
       if (this.film) this.film.lineEnds = this.film.clock + LINE_TIME;
     }
-    if (cue.act === 'card') ui?.showPlace(heist.location.district, heist.location.name, this.film?.scene === INTRO ? '2:47 AM' : heist.location.goal);
+    if (cue.act === 'card') {
+      const { scene } = this.film ?? {};
+      const [district, note] = scene === PROLOGUE ? ['THREE YEARS AGO', heist.location.goal] : scene === CAPTURE ? ['THREE YEARS LATER', 'Cell 117. 2:47 AM'] : [heist.location.district, heist.location.goal];
+      ui?.showPlace(district, heist.location.name, note);
+    }
     else if (cue.act === 'logo') ui?.showLogo();
     else if (cue.act === 'lightning' && stage) stage.lightning = 0.5;
     else if (cue.act === 'power-cut') stage?.cutPower();
@@ -493,7 +522,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     if (!this.greetedRun && heist.elapsed > 0.9) {
       this.greetedRun = true;
       this.say(`intro-${heist.location.id}`);
-      ui.hud.announce(`SHIFT ${heist.shiftIndex + 1}: ${heist.shift.name}`, `${heist.location.goal} Escape to keep it.`, 'gold', 3.4);
+      if (heist instanceof Prologue) ui.hud.announce(heist.shift.name, ui.isTouch ? 'Left thumb moves. Right thumb looks. Go to the Relic.' : 'W A S D to move, mouse to look. Go to the Relic.', 'gold', 4.5);
+      else ui.hud.announce(`SHIFT ${heist.shiftIndex + 1}: ${heist.shift.name}`, `${heist.location.goal} Escape to keep it.`, 'gold', 3.4);
     }
     for (const event of heist.drain()) this.react(event);
     this.updateLoops();
@@ -503,7 +533,9 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
 
     if (this.endingIn > 0) {
       this.endingIn -= dt;
-      if (this.endingIn <= 0 && heist.result) this.showResult(heist.result);
+      if (this.endingIn > 0 || !heist.result) return;
+      if (heist instanceof Prologue) this.jail();
+      else this.showResult(heist.result);
     }
   }
 
@@ -531,7 +563,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     this.markerAge += dt;
     if (this.markerAge > 0.2) {
       this.markerAge = 0;
-      if (this.markerField?.version !== heist.nav.version) this.markerField = { version: heist.nav.version, field: heist.nav.fieldTo(heist.location.pad) };
+      const goal = heist.guide?.marker?.point ?? heist.location.pad;
+      if (this.markerField?.version !== heist.nav.version || this.markerField.goal !== goal) this.markerField = { version: heist.nav.version, goal, field: heist.nav.fieldTo(goal) };
       const { field } = this.markerField!;
       const me = { x: this.pawn.position.x, z: this.pawn.position.z };
       this.markerDistance = Math.max(0, heist.nav.stepsLeft(field, me)) * 0.5;
@@ -540,7 +573,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       for (let i = 0; i < 90; i++) {
         const step = heist.nav.direction(field, point);
         if (!step) {
-          seen = { ...heist.location.pad };
+          seen = { ...goal };
           break;
         }
         point = { x: point.x + step.x * 0.5, z: point.z + step.z * 0.5 };
@@ -621,6 +654,11 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       case 'door': {
         audio.play('shutter', 0.8);
         const door = heist.location.doors.find(d => d.id === event.id);
+        if (heist instanceof Prologue && event.id === 'service') {
+          audio.play('siren', 0.6);
+          hud.clearQueue();
+          hud.announce('SEALED IN', 'Every door shut at once.', 'red', 3, 5);
+        }
         if (door) {
           const node = doorCollider(door);
           this.closedDoors.push(node);

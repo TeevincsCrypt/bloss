@@ -24,7 +24,7 @@ export interface Cue {
   act?: 'card' | 'logo' | 'lightning' | 'power-cut' | 'open-cell';
 }
 
-export interface Scene { shots: Shot[]; cues: Cue[]; score?: boolean }
+export interface Scene { shots: Shot[]; cues: Cue[]; /** Where in the opening score this film starts, in seconds. */ score?: number }
 
 const CELL_FACE: Pick<Shot, 'place' | 'from' | 'to' | 'lookFrom' | 'lookTo' | 'fov'> = {
   place: 'prison', from: [1.5, 1.45, 20.9], to: [1.05, 1.4, 21.4], lookFrom: [-0.2, 1.4, 23.2], lookTo: [-0.1, 1.45, 23.2], fov: 46,
@@ -33,24 +33,27 @@ const CELL_OUT: Pick<Shot, 'place' | 'from' | 'to' | 'lookFrom' | 'lookTo' | 'se
   place: 'prison', from: [1.7, 0.55, 25.2], to: [1.5, 0.7, 25], lookFrom: [-0.3, 1.9, 19], lookTo: [0, 1.7, 16], settle: true,
 };
 
-/** The opening. Cuts land on the beats of `music-intro.mp3`; `tools/audio/music.mjs` holds the same times. */
-export const INTRO: Scene = {
-  score: true,
+/** The night of the Relic job. It hands over to the player for the theft itself. */
+export const PROLOGUE: Scene = {
   shots: [
-    { place: 'prison', seconds: 5.2, from: [16, 21, 11], to: [6, 15, 8.5], lookFrom: [0, 0, -14], lookTo: [3.5, 2.5, -22], fov: 52 },
-    { place: 'prison', seconds: 5.3, from: [1.5, 1.9, 13.2], to: [0.4, 1.55, 18.2], lookFrom: [0, 1.6, 23.2], lookTo: [0, 1.35, 23.2], fov: 48 },
-    { place: 'street', seconds: 2.3, from: [-26, 2.6, 16], to: [-19, 3, 15.6], lookFrom: [4, 4.4, 13], lookTo: [8, 4.2, 12.6], fov: 60 },
-    { place: 'harbour', seconds: 2.3, from: [-15, 11, 21], to: [-13, 9, 15], lookFrom: [4, 3, -14], lookTo: [6, 2, -20], fov: 58 },
-    { place: 'museum', seconds: 2.3, from: [8.2, 1.6, -23.4], to: [7, 1.8, -24.6], lookFrom: [5, 1.9, -29], lookTo: [5, 1.9, -29], fov: 48 },
+    { place: 'museum', seconds: 3, from: [8.2, 1.6, -23.4], to: [7, 1.8, -24.6], lookFrom: [5, 1.9, -29], lookTo: [5, 1.9, -29], fov: 48 },
+    { place: 'museum', seconds: 2.2, from: [-3.6, 4.4, -1.6], to: [-2.4, 4, -1.8], lookFrom: [0, 1.6, -9], lookTo: [0, 1.6, -11], settle: true },
+  ],
+  cues: [{ at: 0.1, act: 'card' }, { at: 0.1, play: 'boom' }, { at: 0.8, say: 'heist-1' }, { at: 2.85, play: 'whoosh' }],
+};
+
+/** Caught. Three years later the lights go out. Cuts land on the beats of the end of `music-intro.mp3`; `tools/audio/music.mjs` holds the same times. */
+export const CAPTURE: Scene = {
+  score: 14,
+  shots: [
+    { place: 'prison', seconds: 3.4, from: [14, 19, 10.5], to: [8, 16, 9], lookFrom: [1, 0, -16], lookTo: [3.5, 2.5, -22], fov: 52 },
     { ...CELL_FACE, seconds: 4 },
     { ...CELL_OUT, seconds: 4.2 },
   ],
   cues: [
-    { at: 0.5, act: 'card' }, { at: 0.9, act: 'lightning' }, { at: 1, play: 'thunder' }, { at: 1.7, say: 'story-1' }, { at: 4.4, act: 'lightning' },
-    { at: 6.5, say: 'story-2' },
-    { at: 10.35, play: 'whoosh' }, { at: 10.7, say: 'story-3' }, { at: 12.65, play: 'whoosh' }, { at: 14.95, play: 'whoosh' }, { at: 15.1, say: 'story-4' },
-    { at: 18, say: 'story-5' }, { at: 19.35, act: 'power-cut' }, { at: 19.4, play: 'lights-out' }, { at: 20.25, play: 'cell-door' }, { at: 20.45, act: 'open-cell' },
-    { at: 21.4, act: 'logo' }, { at: 21.4, play: 'boom' },
+    { at: 0.1, act: 'card' }, { at: 0.2, act: 'lightning' }, { at: 0.3, play: 'thunder' }, { at: 0.4, say: 'story-1' },
+    { at: 3.9, say: 'story-5' }, { at: 5.35, act: 'power-cut' }, { at: 5.4, play: 'lights-out' }, { at: 6.25, play: 'cell-door' }, { at: 6.45, act: 'open-cell' },
+    { at: 7.4, act: 'logo' }, { at: 7.4, play: 'boom' },
   ],
 };
 
