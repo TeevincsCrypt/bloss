@@ -143,6 +143,10 @@ export const CSS = `
 .bloss .prompt .what{font-weight:700;font-size:20px;display:flex;gap:11px;align-items:center}
 .bloss .prompt .detail{color:var(--dim)}
 .bloss .prompt .detail.warn{color:#ffb27a}
+.bloss .prompt .dare{width:100%;display:grid;gap:5px;justify-items:center;padding:9px 14px;background:rgba(255,181,46,.16);border:1px solid var(--gold);font-family:inherit;letter-spacing:0;touch-action:none;animation:bloss-dare 1.1s ease-in-out infinite alternate}
+.bloss .prompt .dare b{display:flex;gap:10px;align-items:center;font:900 19px/1 "BlossDisplay",system-ui,sans-serif;color:var(--gold)}
+.bloss .prompt .dare .stake{font:700 16px/1.2 "BlossBody",system-ui,sans-serif}
+.bloss .prompt .dare small{font:500 14px/1.25 "BlossBody",system-ui,sans-serif;color:var(--ink)}
 .bloss .prompt .bar{width:100%;height:9px}
 .bloss .eye{top:23cqh;left:50%;transform:translateX(-50%);width:230px;display:grid;gap:6px;justify-items:center;text-shadow:0 1px 6px #000;transition:opacity .2s}
 .bloss .eye .who{font:600 13px/1 "BlossDisplay",system-ui,sans-serif;letter-spacing:.05em}
@@ -158,6 +162,8 @@ export const CSS = `
 .bloss .hints>div{display:flex;gap:9px;align-items:center}
 .bloss .marker{left:0;top:0;width:0;height:0}
 .bloss .marker>div{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;font:600 12px/1 "BlossDisplay",system-ui,sans-serif;color:var(--green);text-shadow:0 1px 5px #000;white-space:nowrap}
+.bloss .marker.gold>div{color:var(--gold)}
+.bloss .marker.gold i{border-color:var(--gold)!important}
 .bloss .marker i{width:15px;height:15px;border:3px solid var(--green);transform:rotate(45deg)}
 .bloss .count{top:31cqh;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;text-shadow:0 2px 12px #000}
 .bloss .count .n{font:900 clamp(54px,11cqw,112px)/1 "BlossDisplay",system-ui,sans-serif;color:var(--green)}
@@ -178,6 +184,7 @@ export const CSS = `
 .bloss.touching .money{right:calc(var(--r) + 60px)}
 .bloss.touching .hints{display:none!important}
 .bloss.touching .greed{width:min(360px,40cqw)}
+@keyframes bloss-dare{from{background:rgba(255,181,46,.1)}to{background:rgba(255,181,46,.28)}}
 @container (max-width:900px){
  .bloss .banner{top:calc(var(--t) + 108px);max-width:92cqw}
  .bloss .mission{padding:9px 12px;gap:5px}
@@ -194,6 +201,12 @@ export const CSS = `
  .bloss .menu button{padding:7px 14px 7px 0}
  .bloss .primary{padding:12px 34px!important}
 }
+@container (max-height:520px) and (min-aspect-ratio:1/1){
+ .bloss .mission{max-width:30cqw}
+ .bloss .prompt{padding:7px 16px;gap:4px}
+ .bloss .prompt .dare{padding:7px 12px;gap:4px}
+ .bloss .banner{top:var(--t);left:calc(50% + 22px);width:max-content;min-width:0;max-width:min(38cqw,380px);padding:7px 14px;font-size:14px;line-height:1.2}
+}
 @container (max-aspect-ratio:1/1){
  .bloss .crew{background:linear-gradient(0deg,rgba(6,4,12,.94) 30%,rgba(6,4,12,0) 62%);justify-content:flex-end}
  .bloss .who,.bloss .faces{width:100%}
@@ -201,6 +214,7 @@ export const CSS = `
  .bloss .title{background:linear-gradient(180deg,rgba(6,4,12,.8),rgba(6,4,12,.5))}
  .bloss.touching .greed{bottom:calc(var(--b) + 200px);width:80cqw}
  .bloss.touching .prompt{bottom:calc(var(--b) + 260px)}
+ .bloss.touching .banner{top:calc(var(--t) + 150px)}
 }
 @media (prefers-reduced-motion:reduce){.bloss *{animation:none!important;transition:none!important}}
 `;

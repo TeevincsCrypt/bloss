@@ -33,12 +33,12 @@ export interface UiEvents {
   onSettings(settings: SaveData['settings']): void;
   onClick(): void;
   onDeny(): void;
-  onTouch(action: 'interact' | 'jump' | 'sprint' | 'drop' | 'jam' | 'pause', down: boolean): void;
+  onTouch(action: 'interact' | 'dare' | 'jump' | 'sprint' | 'drop' | 'jam' | 'pause', down: boolean): void;
 }
 
 const CONTROLS: [string, string][] = [
   ['W A S D', 'Move (or arrow keys)'], ['MOUSE', 'Look around'], ['E', 'Steal / escape'], ['SHIFT', 'Sprint: fast but loud'],
-  ['SPACE', 'Jump over floor lasers'], ['G', 'Drop your cheapest item'], ['Q', 'Security jammer (upgrade)'], ['ESC / P', 'Pause'],
+  ['SPACE', 'Jump over floor lasers'], ['F', 'Take the "One more?" dare'], ['G', 'Drop your cheapest item'], ['Q', 'Security jammer (upgrade)'], ['ESC / P', 'Pause'],
 ];
 
 export class GameUi {
@@ -67,6 +67,7 @@ export class GameUi {
   private readonly touch = el('div', 'touch');
   private readonly pauseButton: HTMLButtonElement;
   private readonly jamButton: HTMLButtonElement;
+  private readonly mainButton: HTMLButtonElement;
   private readonly coarse = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
   private shift: number;
   private current: ScreenId = 'loading';
@@ -136,7 +137,13 @@ export class GameUi {
     this.pauseButton = hold('II', 'pausebtn', 'pause');
     this.pauseButton.setAttribute('aria-label', 'Pause');
     this.jamButton = hold('JAM', '', 'jam');
-    this.touch.append(this.jamButton, hold('DROP', '', 'drop'), hold('RUN', '', 'sprint'), hold('STEAL', 'main', 'interact'), el('span'), hold('JUMP', '', 'jump'));
+    this.mainButton = hold('STEAL', 'main', 'interact');
+    this.touch.append(this.jamButton, hold('DROP', '', 'drop'), hold('RUN', '', 'sprint'), this.mainButton, el('span'), hold('JUMP', '', 'jump'));
+    this.hud.dare.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      events.onTouch('dare', true);
+    });
     this.hud.root.append(this.touch, this.pauseButton);
 
     this.root.append(this.hud.root, ...Object.values(this.screens), ...Object.values(this.panels), this.fade);
@@ -249,6 +256,12 @@ export class GameUi {
     this.hud.setSkippable(on);
   }
 
+  /** The big touch button says what it will do. */
+  public setEscape(ready: boolean): void {
+    const text = ready ? 'ESCAPE' : 'STEAL';
+    if (this.mainButton.textContent !== text) this.mainButton.textContent = text;
+  }
+
   public setJammer(available: boolean): void { this.jamButton.style.visibility = available ? 'visible' : 'hidden'; }
 
   public selectShift(index: number): void {
@@ -353,6 +366,7 @@ export class GameUi {
         rule('Stay out of the light.', 'Cones on the floor show exactly what cameras and drones can see. A full detection bar ends the heist.'),
         rule('Time lasers, jump low beams.', 'Gates flicker before they switch on. Floor scanners can be jumped.'),
         rule('Escape to keep it.', 'Follow the EXIT marker and hold the pad. Leaving it stops the countdown; being seen halves its speed.'),
+        rule('One more?', 'With loot on the pad, press F to go back for one marked treasure. Security goes up a level, but escape with it and everything you were holding counts twice.'),
         rule('Everything has a weight.', 'A heavy bag slows you down. Drop the cheapest item with G.')),
       el('div', 'keys', ...CONTROLS.map(([key, text]) => el('div', '', el('kbd', '', key), el('span', '', text)))));
   }

@@ -7,7 +7,7 @@ import { caseSize, doorBox, roomAt } from './layout.js';
 import { LOCATIONS } from './locations/index.js';
 import { Nav } from './nav.js';
 import {
-  ARTEFACTS, BONUS, CAMERA, DRONE, EXPOSURE, EXTRACTION, LEVEL_NAMES, LEVEL_THRESHOLDS, PLAYER, RUN, SHIFTS, UPGRADE_EFFECT,
+  ARTEFACTS, BONUS, CAMERA, DRONE, EXPOSURE, EXTRACTION, LEVEL_NAMES, LEVEL_THRESHOLDS, ONE_MORE, PLAYER, RUN, SHIFTS, UPGRADE_EFFECT,
 } from './tuning.js';
 
 import type { Talent } from './crew.js';
@@ -61,6 +61,8 @@ export type HeistEvent =
   | { type: 'jam' }
   | { type: 'extraction-start' }
   | { type: 'extraction-state'; state: 'running' | 'seen' | 'left' }
+  | { type: 'one-more-offer'; exhibit: ExhibitState }
+  | { type: 'one-more'; exhibit: ExhibitState }
   | { type: 'time-warning'; seconds: number }
   | { type: 'finished'; result: HeistResult };
 
@@ -118,12 +120,16 @@ export class Heist {
   public stealing: { exhibit: ExhibitState; progress: number; duration: number } | null = null;
   /** Off the pad the countdown stops; while something watches the player it runs at half speed. */
   public extraction: { left: number; state: 'running' | 'seen' | 'left' } | null = null;
+  /** The marked artefact, once the pad has dared the player to go back for it. Taking the dare happens once a heist. */
+  public oneMore: { exhibit: ExhibitState; taken: boolean; stake: number } | null = null;
   public result: HeistResult | null = null;
 
   /** Seconds until each warned shutter drops. */
   public readonly shutters = new Map<string, number>();
 
   private events: HeistEvent[] = [];
+  private offeredOnce = false;
+  private nextOffer = 0;
   protected player: PlayerInput = { position: { x: 0, z: 0 }, feet: 0, sprinting: false, moving: false };
   private unseenFor = 0;
   private sightTime = 0;
@@ -177,7 +183,16 @@ export class Heist {
   }
 
   /** What to do next and where, when a story decides that. Null leaves it to the player. */
-  public get guide(): Guide | null { return null; }
+  public get guide(): Guide | null {
+    const dare = this.oneMore;
+    if (!dare?.taken || dare.exhibit.status === 'carried') return null;
+    return { goal: `Get the ${dare.exhibit.info.name}, or leave without it`, marker: { point: dare.exhibit.position, label: 'ONE MORE' } };
+  }
+
+  /** The dare can be taken right now. It never stands in the way of leaving. */
+  public get dared(): boolean { return this.oneMore !== null && !this.oneMore.taken && !this.result && this.carried.length > 0 && this.onPad(); }
+  /** The marked artefact is in the bag, so escaping pays the stake again. */
+  public get doubled(): boolean { return this.oneMore !== null && this.oneMore.taken && this.oneMore.exhibit.status === 'carried'; }
 
   public onPad(p: Vec2 = this.player.position): boolean { return distance(p, this.location.pad) <= EXTRACTION.radius; }
 
@@ -210,8 +225,9 @@ export class Heist {
     return { position };
   }
 
+  /** The marked artefact always fits: the thief carries it out in their arms. */
   public fits(exhibit: ExhibitState): boolean {
-    return this.carriedWeight + exhibit.info.weight <= this.capacity;
+    return (this.oneMore?.taken === true && this.oneMore.exhibit === exhibit) || this.carriedWeight + exhibit.info.weight <= this.capacity;
   }
 
   public drain(): HeistEvent[] {
@@ -245,6 +261,21 @@ export class Heist {
       }
       this.summonDrones(this.level >= 5 ? 2 : 1);
     }
+  }
+
+  /** The security level the dare would bring. */
+  public get dareLevel(): number { return Math.min(5, this.level + ONE_MORE.levels); }
+
+  /** Goes back for the marked artefact. What is in the bag is the stake, and security goes up there and then. */
+  public takeDare(): boolean {
+    if (!this.dared || this.stealing) return false;
+    const dare = this.oneMore!;
+    dare.taken = true;
+    dare.stake = this.carriedValue;
+    this.extraction = null;
+    this.raiseGreed(LEVEL_THRESHOLDS[this.dareLevel - 1]);
+    this.events.push({ type: 'one-more', exhibit: dare.exhibit });
+    return true;
   }
 
   /** Puts down the least valuable artefact at the player's feet. */
@@ -285,6 +316,7 @@ export class Heist {
     this.updateExposure(dt);
     this.updateStealing(dt);
     this.updateExtraction(dt);
+    this.updateOffer();
 
     if (this.result) return;
     if (this.exposure >= EXPOSURE.max) this.fail(`Caught by ${this.lastThreat || 'security'}`);
@@ -309,9 +341,13 @@ export class Heist {
   private addGreed(exhibit: ExhibitState): void {
     if (exhibit.greedCharged) return;
     exhibit.greedCharged = true;
-    this.greed = Math.min(100, this.greed + exhibit.info.greed);
+    const greed = this.greed + exhibit.info.greed;
     // The relic is wired to the master alarm: it always means Total Lockdown.
-    if (exhibit.def.kind === 'relic') this.greed = Math.max(this.greed, LEVEL_THRESHOLDS[4]);
+    this.raiseGreed(exhibit.def.kind === 'relic' ? Math.max(greed, LEVEL_THRESHOLDS[4]) : greed);
+  }
+
+  private raiseGreed(greed: number): void {
+    this.greed = Math.min(100, Math.max(this.greed, greed));
     const next = levelForGreed(this.greed);
     if (next === this.level) return;
     const previous = this.level;
@@ -639,6 +675,30 @@ export class Heist {
     if (e.left <= 0) this.succeed();
   }
 
+  /** The first time the thief reaches the pad with loot, one artefact still on display is marked: the best there is time for. */
+  private updateOffer(): void {
+    if (this.result || !this.onPad() || this.carried.length === 0 || this.oneMore?.taken || this.elapsed < this.nextOffer) return;
+    if (this.oneMore?.exhibit.status === 'display') return;
+    const exhibit = this.temptation();
+    this.oneMore = exhibit && { exhibit, taken: false, stake: 0 };
+    this.nextOffer = this.elapsed + 1;
+    if (!exhibit || this.offeredOnce) return;
+    this.offeredOnce = true;
+    this.events.push({ type: 'one-more-offer', exhibit });
+  }
+
+  /** Never the Relic: that is a heist of its own. */
+  private temptation(): ExhibitState | null {
+    const field = this.nav.fieldTo(this.location.pad);
+    const time = (this.dareLevel >= 5 ? Math.min(this.timeLeft, RUN.lockdownDuration) : this.timeLeft) - this.extractionDuration - ONE_MORE.spareTime;
+    const there = (e: ExhibitState): number => {
+      const steps = this.nav.stepsLeft(field, e.position);
+      return steps < 0 ? Infinity : steps * 0.5 * 2 / (ONE_MORE.pace * this.speedFactor) + e.info.stealTime * this.talent.stealTime;
+    };
+    return this.exhibits.filter(e => e.status === 'display' && e.def.kind !== 'relic' && there(e) < time)
+      .sort((a, b) => b.value - a.value || there(b) - there(a))[0] ?? null;
+  }
+
   protected push(event: HeistEvent): void { this.events.push(event); }
 
   private finish(success: boolean, reason: string): void {
@@ -655,6 +715,7 @@ export class Heist {
       add('GREED BONUS', BONUS.greedByLevel[this.level - 1]);
       if (finalSecond) add('FINAL SECOND', BONUS.finalSecond);
       if (impossible) add('IMPOSSIBLE HAUL', BONUS.impossible);
+      if (this.doubled) bonuses.push({ label: 'ONE MORE', amount: Math.min(this.oneMore!.stake, haul - this.oneMore!.exhibit.value) });
     }
     this.result = {
       success, reason, items, haul, bonuses, perfect, finalSecond, impossible,

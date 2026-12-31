@@ -28,7 +28,7 @@ const VOICES = {
   fail: '@project/assets/sounds/voice-fail.mp3', jam: '@project/assets/sounds/voice-jam.mp3', time60: '@project/assets/sounds/voice-time60.mp3',
   time30: '@project/assets/sounds/voice-time30.mp3', time10: '@project/assets/sounds/voice-time10.mp3', three: '@project/assets/sounds/voice-three.mp3',
   two: '@project/assets/sounds/voice-two.mp3', one: '@project/assets/sounds/voice-one.mp3',
-  'heist-1': '@project/assets/sounds/voice-heist-1.mp3', 'story-1': '@project/assets/sounds/voice-story-1.mp3', 'story-5': '@project/assets/sounds/voice-story-5.mp3',
+  'heist-1': '@project/assets/sounds/voice-heist-1.mp3', 'one-more': '@project/assets/sounds/voice-one-more.mp3', 'story-1': '@project/assets/sounds/voice-story-1.mp3', 'story-5': '@project/assets/sounds/voice-story-5.mp3',
   'arrive-street': '@project/assets/sounds/voice-arrive-street.mp3', 'arrive-harbour': '@project/assets/sounds/voice-arrive-harbour.mp3',
   'arrive-museum': '@project/assets/sounds/voice-arrive-museum.mp3', finale: '@project/assets/sounds/voice-finale.mp3',
 } as const;
@@ -36,24 +36,28 @@ const VOICES = {
 /** The storyteller's lines in the voices of the rest of the crew. Shade's are in `VOICES`. */
 const CREW_VOICES: Partial<Record<CrewId, Partial<Record<VoiceId, string>>>> = {
   ruby: {
+    'one-more': '@project/assets/sounds/voice-ruby-one-more.mp3',
     'heist-1': '@project/assets/sounds/voice-ruby-heist-1.mp3', 'story-1': '@project/assets/sounds/voice-ruby-story-1.mp3',
     'story-5': '@project/assets/sounds/voice-ruby-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-ruby-arrive-street.mp3',
     'arrive-harbour': '@project/assets/sounds/voice-ruby-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-ruby-arrive-museum.mp3',
     finale: '@project/assets/sounds/voice-ruby-finale.mp3',
   },
   titan: {
+    'one-more': '@project/assets/sounds/voice-titan-one-more.mp3',
     'heist-1': '@project/assets/sounds/voice-titan-heist-1.mp3', 'story-1': '@project/assets/sounds/voice-titan-story-1.mp3',
     'story-5': '@project/assets/sounds/voice-titan-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-titan-arrive-street.mp3',
     'arrive-harbour': '@project/assets/sounds/voice-titan-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-titan-arrive-museum.mp3',
     finale: '@project/assets/sounds/voice-titan-finale.mp3',
   },
   pixel: {
+    'one-more': '@project/assets/sounds/voice-pixel-one-more.mp3',
     'heist-1': '@project/assets/sounds/voice-pixel-heist-1.mp3', 'story-1': '@project/assets/sounds/voice-pixel-story-1.mp3',
     'story-5': '@project/assets/sounds/voice-pixel-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-pixel-arrive-street.mp3',
     'arrive-harbour': '@project/assets/sounds/voice-pixel-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-pixel-arrive-museum.mp3',
     finale: '@project/assets/sounds/voice-pixel-finale.mp3',
   },
   ace: {
+    'one-more': '@project/assets/sounds/voice-ace-one-more.mp3',
     'heist-1': '@project/assets/sounds/voice-ace-heist-1.mp3', 'story-1': '@project/assets/sounds/voice-ace-story-1.mp3',
     'story-5': '@project/assets/sounds/voice-ace-story-5.mp3', 'arrive-street': '@project/assets/sounds/voice-ace-arrive-street.mp3',
     'arrive-harbour': '@project/assets/sounds/voice-ace-arrive-harbour.mp3', 'arrive-museum': '@project/assets/sounds/voice-ace-arrive-museum.mp3',

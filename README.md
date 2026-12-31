@@ -17,6 +17,7 @@ A third-person heist for The Sandbox "Steal a..." Game Jam. Play the Relic job t
 | E | Steal, or start the escape on the pad |
 | Shift | Sprint (faster, but cameras notice you sooner and drones hear you) |
 | Space | Jump (clears floor scanners) |
+| F | Take the "One more?" dare on the pad |
 | G | Drop your cheapest item |
 | Q | Security Jammer, once you own it |
 | Esc or P | Pause |

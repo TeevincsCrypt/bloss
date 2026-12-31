@@ -42,6 +42,7 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 
 - **Caught:** the detection bar fills while something sees you, and drains when it does not. Full means the heist is over.
 - **Extraction:** hold the pad for 8 seconds. Leaving stops the countdown. Being seen halves its speed. Starting it stuns nearby drones once.
+- **One more?** The first time you reach the pad with loot, it marks the best artefact you still have time for (never the Relic). Take the dare (F, or tap it) and security rises one level at once. Escape with the marked piece and what you were holding when you said yes is paid again. It always fits in the bag. E still escapes as before, the dare can be taken once a heist, and you can leave without the piece.
 - **Failure costs only what you carry.** Banked credits, upgrades and records are never touched.
 - **Always a way out:** side doors close, but in every place one route to the pad never does. A test checks each.
 
@@ -53,6 +54,7 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 | Final Second | Escape with five seconds or less left |
 | BLOSS Relic | Wired to the master alarm: taking it means total lockdown, however careful you were |
 | Impossible Haul | Escape with $3,500 or more in base value |
+| One More | You take the dare on the pad and come back with the marked piece |
 | Greed Trap | You fail while carrying a good haul, and the results say so |
 
 ## Decisions
@@ -66,4 +68,4 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 
 ## Now
 
-Playable from the Relic job to the results in all four places. The Relic is a Meshy model. Next: the "One more?" choice on the pad (31 December), the hideout (2 January), a Play session in the Studio, then publishing.
+Playable from the Relic job to the results in all four places. The Relic is a Meshy model. The pad dares you to go back for one more. Next: human guards, a few of them (1 January), the hideout (2 January), a Play session in the Studio, then publishing.

@@ -34,11 +34,16 @@ export class ExhibitsView {
   public readonly root = new THREE.Group();
   private readonly items: Item[] = [];
   private readonly target = new THREE.Vector3();
+  /** Stands over the artefact the pad dares the thief to fetch. */
+  private readonly beacon: THREE.Object3D;
 
   constructor(heist: Heist, materials: Materials) {
     const glass = new THREE.MeshStandardMaterial({ color: 0xc9b6ff, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.045, depthWrite: false });
     const field = new THREE.MeshBasicMaterial({ color: 0x5a22c8, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending });
     const edge = new THREE.LineBasicMaterial({ color: 0xa98cff, transparent: true, opacity: 0.55 });
+    this.beacon = new LightShapes().shaft(0, 0, 6, 0.1, 0.3, 1.3, COLOR.gold, 0.55).pool(0, 0, 2.4, COLOR.gold, 0.9, 0.05).build(materials.additive);
+    this.beacon.visible = false;
+    this.root.add(this.beacon);
     for (const { def, info } of heist.exhibits) {
       const model = buildArtefact(def.kind, materials);
       const size = caseSize(def.kind);
@@ -70,6 +75,12 @@ export class ExhibitsView {
 
   public update(heist: Heist, player: THREE.Vector3, dt: number, time: number): void {
     this.target.set(player.x, player.y + 0.3, player.z);
+    const marked = heist.oneMore?.taken && heist.oneMore.exhibit.status !== 'carried' ? heist.oneMore.exhibit : null;
+    this.beacon.visible = marked !== null;
+    if (marked) {
+      this.beacon.position.set(marked.position.x, 0, marked.position.z);
+      this.beacon.scale.setScalar(1 + Math.sin(time * 5) * 0.06);
+    }
     heist.exhibits.forEach((state, i) => {
       const item = this.items[i];
       const { root } = item.model;

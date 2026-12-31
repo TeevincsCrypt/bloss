@@ -5,6 +5,8 @@ export interface HeistActions {
   interact(): void;
   drop(): void;
   jam(): void;
+  /** Takes the dare on the pad. */
+  dare(): void;
   togglePause(): void;
   /** Ends a film early. False when none is showing. */
   skip(): boolean;
@@ -33,9 +35,10 @@ export class ThiefController extends ENGINE.DefaultPlayerController {
     }
     if (MOVE_KEYS.includes(e.code)) this.held.add(e.code);
     else if (!this.actions?.playing) return false;
-    if (e.code === 'KeyQ' || e.code === 'KeyG' || e.code === 'KeyR' || e.code === 'KeyZ') {
+    if (e.code === 'KeyQ' || e.code === 'KeyG' || e.code === 'KeyF' || e.code === 'KeyR' || e.code === 'KeyZ') {
       if (!e.repeat && e.code === 'KeyQ') this.actions?.jam();
       if (!e.repeat && e.code === 'KeyG') this.actions?.drop();
+      if (!e.repeat && e.code === 'KeyF') this.actions?.dare();
       return true;
     }
     if (e.code === 'KeyE') {
@@ -65,6 +68,7 @@ export class ThiefController extends ENGINE.DefaultPlayerController {
       case ENGINE.GamepadButton.FaceLeft: this.actions.interact(); return true;
       case ENGINE.GamepadButton.FaceTop: this.actions.jam(); return true;
       case ENGINE.GamepadButton.FaceRight: this.actions.drop(); return true;
+      case ENGINE.GamepadButton.RightBumper: this.actions.dare(); return true;
       case ENGINE.GamepadButton.LeftBumper: this.sprintHeld = true; return true;
       default: return super.handleGamepadButtonDown(gamepadIndex, buttonIndex, value);
     }

@@ -35,6 +35,7 @@ const LINES = {
 /** The thief, telling the story over the cinematics. */
 const STORY = {
   'heist-1': 'One museum. One night. One Relic. What could go wrong?',
+  'one-more': 'Just one more. Then I am gone.',
   'story-1': 'They locked me up... for a crime I hadn\'t finished yet.',
   'story-5': 'Tonight, the lights go out. And I walk.',
   'arrive-street': 'Downtown. Diamonds in the window, cash in the bank. They never learn.',

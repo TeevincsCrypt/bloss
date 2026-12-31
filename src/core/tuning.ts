@@ -96,6 +96,13 @@ export const RUN = {
   perfectMinItems: 3,
 };
 
+/** The dare on the pad: go back for one marked artefact, and what is in the bag now counts twice. */
+export const ONE_MORE = {
+  levels: 1,               // security levels it costs
+  spareTime: 12,           // s that must be left over after the walk there and back, the theft and the countdown
+  pace: 4.6,               // m/s assumed for that walk
+};
+
 export const BONUS = {
   stealth: 0.25,
   greedByLevel: [0, 0.1, 0.2, 0.35, 0.5],

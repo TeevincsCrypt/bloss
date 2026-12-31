@@ -37,6 +37,7 @@ const FAR_AWAY = { x: 900, z: 900 };
 const LINES: Record<VoiceId, string> = {
   'intro-prison': 'Lights out. All inmates, return to your cells.', 'intro-street': 'Curfew is in effect. Please go home.',
   'intro-harbour': 'Pier 9 is closed. Trespassers will be scanned.', 'intro-museum': 'Welcome to the BLOSS Museum. Please do not touch the exhibits.',
+  'one-more': 'Just one more. Then I am gone.',
   'heist-1': 'One museum. One night. One Relic. What could go wrong?', 'story-1': 'They locked me up for a crime I hadn\'t finished yet.', 'story-5': 'Tonight, the lights go out. And I walk.',
   'arrive-street': 'Downtown. Diamonds in the window, cash in the bank. They never learn.', 'arrive-harbour': 'A ship full of gold leaves at dawn. It is going to leave empty.',
   'arrive-museum': 'The BLOSS Museum. This is the one they locked me up for.', finale: 'They wanted it back in its case. I prefer it in mine.',
@@ -474,7 +475,11 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     if (this.playing && !this.heist.jam()) this.audio?.play('deny', 0.4);
   }
 
-  private touch(action: 'interact' | 'jump' | 'sprint' | 'drop' | 'jam' | 'pause', down: boolean): void {
+  public dare(): void {
+    if (this.playing) this.heist.takeDare();
+  }
+
+  private touch(action: 'interact' | 'dare' | 'jump' | 'sprint' | 'drop' | 'jam' | 'pause', down: boolean): void {
     if (action === 'sprint') this.touchHeld = down;
     else if (action === 'jump' && !down) this.pawn?.stopJump();
     else if (!down) return;
@@ -529,6 +534,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     this.updateLoops();
     this.updateMarker(dt);
     const input = this.getWorld()?.inputManager;
+    ui.setEscape(heist.onPad() && heist.carried.length > 0 && heist.nearestExhibit() === null);
     ui.hud.update({ heist, marker: this.marker, pointerFree: !(input?.isPointerLocked() ?? true), touch: ui.isTouch }, dt);
 
     if (this.endingIn > 0) {
@@ -617,7 +623,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
         const sound = info.rarity === 'relic' ? 'collect-relic' : info.rarity === 'legendary' || info.rarity === 'epic' ? 'collect-legendary' : info.rarity === 'rare' ? 'collect-rare' : 'collect-common';
         audio.play(sound, 0.9);
         stage.burstAt(def.id, RARITY_COLOR[info.rarity], info.rarity !== 'common' && info.rarity !== 'rare');
-        if (def.kind !== 'relic') hud.announce(info.name.toUpperCase(), `$${value.toLocaleString('en-US')} · Greed +${info.greed}`, 'gold', 1.3, 0);
+        if (heist.doubled && event.exhibit === heist.oneMore?.exhibit) hud.announce(`+$${(heist.oneMore?.stake ?? 0).toLocaleString('en-US')}`, 'Haul doubled. Now get it out of here.', 'gold', 3, 4);
+        else if (def.kind !== 'relic') hud.announce(info.name.toUpperCase(), `$${value.toLocaleString('en-US')} · Greed +${info.greed}`, 'gold', 1.3, 0);
         if (def.kind === 'relic') this.say('relic');
         break;
       }
@@ -686,6 +693,19 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       case 'extraction-state':
         if (event.state !== 'running') audio.play('deny', 0.5);
         break;
+      case 'one-more-offer':
+        audio.play('whoosh', 0.5, 0.7);
+        audio.play('ui-buy', 0.6);
+        break;
+      case 'one-more': {
+        audio.play('boom', 0.6);
+        // The thief says this one, so it does not go through the museum's announcer.
+        audio.say('one-more', 1, this.progression.data.crew);
+        hud.say(LINES['one-more']);
+        hud.clearQueue();
+        hud.announce('ONE MORE', `Security: ${heist.levelName}. Bring back the ${event.exhibit.info.name}.`, 'gold', 3.4, 4);
+        break;
+      }
       case 'time-warning':
         this.say(event.seconds === 60 ? 'time60' : event.seconds === 30 ? 'time30' : 'time10');
         hud.announce(`${event.seconds} SECONDS LEFT`, 'Leave before the police arrive.', 'red', 2, 1);

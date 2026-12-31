@@ -8,7 +8,7 @@ import type { CrewId } from '../src/core/crew.js';
 import type { HeistEvent, HeistResult, UpgradeLevels } from '../src/core/heist.js';
 import type { Location, Vec2 } from '../src/core/layout.js';
 
-export interface BotOptions { careful: boolean; shift?: number; location?: Location; crew?: CrewId; upgrades?: Partial<UpgradeLevels>; delay?: number; onStep?: (heist: Heist, position: Vec2, time: number) => void }
+export interface BotOptions { careful: boolean; /** Takes the dare on the pad when it is made. */ daring?: boolean; shift?: number; location?: Location; crew?: CrewId; upgrades?: Partial<UpgradeLevels>; delay?: number; onStep?: (heist: Heist, position: Vec2, time: number) => void }
 
 const DT = 1 / 30;
 
@@ -80,7 +80,8 @@ export function playBot(targets: string[], options: BotOptions): { result: Heist
       }
     }
     if (options.careful && heist.jammerCharges > 0 && heist.exposure > 45) heist.jam();
-    if (arrived && !busy) heist.interact();
+    if (options.daring && heist.takeDare()) queue.push(heist.oneMore!.exhibit.def.id);
+    else if (arrived && !busy) heist.interact();
 
     // Hop over ankle beams.
     if (options.careful && jump <= 0 && heist.lasers.some(l => l.on && l.def.low && lineGap(heist, l, position) < 0.8)) jump = 0.7;

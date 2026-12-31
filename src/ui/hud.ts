@@ -35,6 +35,12 @@ export class Hud {
   private readonly promptText = el('span');
   private readonly promptDetail = el('div', 'detail');
   private readonly promptBar = el('div', 'bar', el('i'));
+  private readonly dareKey = el('kbd', '', 'F');
+  private readonly dareText = el('span', '', 'ONE MORE?');
+  private readonly dareStake = el('span', 'stake');
+  private readonly dareDetail = el('small');
+  /** The dare on the pad. A button, so a finger can press it. */
+  public readonly dare = el('button', 'dare', el('b', '', this.dareKey, this.dareText), this.dareStake, this.dareDetail);
   private readonly prompt = el('div', 'prompt plate');
   private readonly who = el('div', 'who');
   private readonly eyeBar = el('div', 'bar', el('i'));
@@ -63,7 +69,8 @@ export class Hud {
 
   constructor() {
     this.promptWhat.append(this.promptKey, this.promptText);
-    this.prompt.append(this.promptWhat, this.promptDetail, this.promptBar);
+    this.dare.type = 'button';
+    this.prompt.append(this.promptWhat, this.promptDetail, this.promptBar, this.dare);
     const cells = el('div', 'cells');
     for (let i = 0; i < 5; i++) {
       const next = el('i', 'next');
@@ -86,7 +93,7 @@ export class Hud {
 
   public reset(): void {
     this.queue.length = 0;
-    this.bannerLeft = 0;
+    if (this.bannerPriority < 4) this.bannerLeft = 0;
     this.bannerPriority = -1;
     this.captionLeft = 0;
     this.shownValue = 0;
@@ -104,7 +111,7 @@ export class Hud {
     this.show(banner);
   }
 
-  /** Drops whatever is waiting, so news about an older security level never arrives after a newer one. */
+  /** Drops whatever is waiting (a banner of the highest priority stays up), so news about an older security level never arrives after a newer one. */
   public clearQueue(): void {
     this.queue.length = 0;
     this.bannerLeft = 0;
@@ -147,7 +154,8 @@ export class Hud {
     const goal = guide?.goal ?? (carried.length === 0 ? 'Steal something. Anything.'
       : heist.extraction ? 'Hold the pad'
         : heist.level >= 5 ? 'Get to the extraction pad!'
-          : 'Steal more, or escape while you can');
+          : heist.doubled ? 'Get it out of here!'
+            : 'Steal more, or escape while you can');
     setText(this.goal, goal);
     setText(this.count, `STOLEN ${carried.length}/${heist.exhibits.length}`);
     setText(this.bag, `BAG ${heist.carriedWeight}/${heist.capacity}`);
@@ -169,8 +177,9 @@ export class Hud {
     setHidden(this.dropHint, carried.length === 0);
     setHidden(this.look, !pointerFree || touch);
 
-    const showMarker = marker !== null && (guide ? guide.marker !== null : carried.length > 0 && !heist.extraction && !heist.onPad());
+    const showMarker = marker !== null && (guide ? guide.marker !== null && !heist.dared : carried.length > 0 && !heist.extraction && !heist.onPad());
     setHidden(this.marker, !showMarker);
+    this.marker.classList.toggle('gold', heist.oneMore?.taken === true && guide !== null);
     if (showMarker) {
       this.markerBox.style.left = `${(marker.x * 100).toFixed(2)}cqw`;
       this.markerBox.style.top = `${(marker.y * 100).toFixed(2)}cqh`;
@@ -197,7 +206,19 @@ export class Hud {
       el('li', before.has(e.def.id) ? '' : 'new', el('span', '', e.info.name), el('span', '', money(e.value)))));
   }
 
+  private updateDare(heist: Heist, touch: boolean): void {
+    setHidden(this.dare, !heist.dared || heist.stealing !== null);
+    if (!heist.dared || !heist.oneMore) return;
+    const { info } = heist.oneMore.exhibit;
+    setHidden(this.dareKey, touch);
+    setText(this.dareStake, `Fetch the ${info.name}, double your ${money(heist.carriedValue)}`);
+    setText(this.dareDetail, `${heist.level < 5 ? `Security rises to ${LEVEL_NAMES[heist.dareLevel - 1]}` : 'Security is already at its worst'}`);
+  }
+
   private updatePrompt(heist: Heist, touch: boolean): void {
+    this.updateDare(heist, touch);
+    setHidden(this.promptWhat, false);
+    setHidden(this.promptDetail, false);
     setHidden(this.promptKey, touch);
     this.promptDetail.classList.remove('warn');
     if (heist.stealing) {
@@ -230,7 +251,9 @@ export class Hud {
       return;
     }
     const pad = heist.onPad() && !heist.extraction;
-    setHidden(this.prompt, !pad);
+    setHidden(this.prompt, !pad && !heist.dared);
+    setHidden(this.promptWhat, !pad);
+    setHidden(this.promptDetail, !pad);
     if (!pad) return;
     if (heist.carried.length > 0) {
       setText(this.promptText, touch ? 'Escape' : 'Press E to escape');

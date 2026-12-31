@@ -19,6 +19,7 @@ Tested 27 and 29 December 2026 on the compiled bundle made by the official `gene
 | Greed and security | Levels rise at the right greed; the Relic forces total lockdown; the drones wake; the shutter closes and physically blocks the doorway |
 | Detection | A camera fills the bar; a floor scanner hits a standing thief; a timed jump clears it; the jammer blinds everything |
 | Escape | Countdown, success, results, credits banked once; being caught shows the reason and leaves banked credits alone |
+| One more? | In each of the four places, by keys: the dare shows on the pad, F takes it, security rises, the marked piece is stolen, no second dare, the stake is paid again and listed in the results. Ignoring it and pressing E escapes as before. By touch at three phone sizes: the dare fits, covers no button, and a tap takes it (security was switched off in these runs, and the touch runs were placed on the pad) |
 | Shop | Buying charges once; unaffordable items are disabled; boots, jammer and save survive a reload |
 | Menus | How to Play, Upgrades, Credits, shift picker, locked shift, Pause by Esc and P, Resume, Restart, Main menu |
 
@@ -26,9 +27,9 @@ Also: touch stick, touch buttons and pause, title and film at phone size; every 
 
 In some of these checks the script placed the thief or held detection down to reach a situation quickly. The prison and harbour runs, a museum run and the maxed-out Relic run were played end to end with keys only, steered by a script that knows the map.
 
-## Rules: 36 of 36 automated tests pass (`pnpm test`)
+## Rules: 43 of 43 automated tests pass (`pnpm test`)
 
-They cover greed, weight, every security level, lasers, drones, the jammer, extraction, time-out, banking exactly once, damaged saves, each upgrade having an effect, every place being robbable, and every artefact and exit being reachable with the side doors shut.
+They cover greed, weight, every security level, lasers, drones, the jammer, extraction, the dare on the pad, time-out, banking exactly once, damaged saves, each upgrade having an effect, every place being robbable, and every artefact and exit being reachable with the side doors shut.
 
 ## Balance: bots playing whole heists, 12 runs each
 
@@ -48,6 +49,17 @@ They cover greed, weight, every security level, lasers, drones, the jammer, extr
 | Relic and crown, some upgrades | 5 Museum | **5** |
 | Relic, crown, heart, all upgrades | 5 Museum | 9 |
 | The same with the jammer used | 5 Museum | 12 |
+
+The "One more?" dare, 8 runs each. Every bot escaped when it left instead:
+
+| Bag when the dare is taken | Escaped with the marked piece |
+| --- | --- |
+| Two small items, shifts 1 to 4 | 8 of 8 each |
+| Two small items, shift 5 | 7 |
+| Four items, shift 1, no upgrades | **0** (8 with upgrades) |
+| Three items with the Heart, shift 3, two upgrades | **0** (4 with more upgrades) |
+| Heart and prism, shift 4 | 8 |
+| Heart and prism, shift 5 | **2** |
 
 Bots know the floor plan and react perfectly, so people will do worse. The pattern is what matters: a modest haul is safe, greed without care fails, and maximum greed can be survived. **If friends find shift 1 too easy or too hard,** change `fillMultiplier` in `src/core/tuning.ts`.
 
