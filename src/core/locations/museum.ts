@@ -92,4 +92,8 @@ export const MUSEUM: Location = {
     { id: 'drone3', label: 'DRONE C', minLevel: 5, path: [{ x: 31, z: 9 }, { x: 31.5, z: 2 }, { x: 25, z: -6 }, { x: 24, z: 8.5 }] },
     { id: 'drone4', label: 'DRONE D', minLevel: 5, path: [{ x: -24, z: -14.5 }, { x: -30, z: -10 }, { x: -30, z: -1 }, { x: -24, z: 5 }, { x: -23, z: -3 }] },
   ],
+  guards: [
+    { id: 'guard1', label: 'GALLERY GUARD', uniform: 'museum', path: [{ x: -10, z: 4.5 }, { x: 0, z: 5.5 }, { x: 10, z: 4.5 }, { x: 10, z: -1.5 }, { x: 0, z: -3 }, { x: -10, z: -1 }] },
+    { id: 'guard2', label: 'VAULT GUARD', uniform: 'museum', path: [{ x: -9, z: -22 }, { x: 0, z: -14.5 }, { x: 9, z: -15 }, { x: 9, z: -24 }, { x: 0, z: -22.5 }] },
+  ],
 };

@@ -82,6 +82,9 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
     this.setCell(true);
   }
 
+  /** Nobody is on duty at the line-up. */
+  public get inLineup(): boolean { return this.lineup?.visible === true; }
+
   /** Light and an open cell, for play; or a locked cell, for the films that open it. */
   public setCell(open: boolean): void {
     this.cellDoor = this.cellTarget = open ? 1 : 0;

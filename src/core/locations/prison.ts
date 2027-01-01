@@ -87,4 +87,7 @@ export const PRISON: Location = {
     { id: 'drone3', label: 'DRONE C', minLevel: 5, path: [{ x: -4, z: -20 }, { x: 14, z: -20 }, { x: 4, z: -10 }] },
     { id: 'drone4', label: 'DRONE D', minLevel: 5, path: [{ x: -26, z: 13 }, { x: -20, z: 13 }, { x: -29, z: 13.5 }] },
   ],
+  guards: [
+    { id: 'guard1', label: 'PRISON OFFICER', uniform: 'prison', path: [{ x: -6, z: -6 }, { x: 5, z: -7 }, { x: 5, z: -19 }, { x: -4, z: -19 }] },
+  ],
 };

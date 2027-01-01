@@ -4,10 +4,10 @@
 
 | Status | Features |
 | --- | --- |
-| **Fully implemented** | A playable opening and short films; four places (prison, street, harbour, museum); five thieves to choose from, each with a strength, a weakness and a voice; 42 artefacts of 12 kinds; bag and weight; the "One more?" dare on the pad; Greed Meter and five levels; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
+| **Fully implemented** | A playable opening and short films; four places (prison, street, harbour, museum); five thieves to choose from, each with a strength, a weakness and a voice; 42 artefacts of 12 kinds; bag and weight; the "One more?" dare on the pad; Greed Meter and five levels; human guards with torches; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
 | **Partially implemented** | Gamepad (mapped, untested). Saves (this browser only) |
 | **Needs something from you** | Upload and publishing. Online leaderboards (boards are created in the Studio) |
-| **Not implemented** | Human guards (optional in the brief). Store and payments. ElevenLabs and Suno audio (the game has its own finished audio) |
+| **Not implemented** | Store and payments. ElevenLabs and Suno audio (the game has its own finished audio) |
 
 ## Publish it
 
@@ -24,7 +24,7 @@
 
 **Name:** BLOSS
 
-**Description:** Break out of prison, then rob the city on your way to the one prize you never got. Everything you steal wakes more cameras, lasers and drones. Get out before your own greed locks the doors.
+**Description:** Break out of prison, then rob the city on your way to the one prize you never got. Slip past the guards. Everything you steal wakes more cameras, lasers and drones. Get out before your own greed locks the doors.
 
 **Tags:** `stealth`, `heist`, `action`, `arcade`, `single-player`
 

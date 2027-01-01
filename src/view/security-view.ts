@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 
 import { DOOR_HEIGHT } from '../core/layout.js';
-import { CAMERA, DRONE } from '../core/tuning.js';
+import { CAMERA, DRONE, GUARD } from '../core/tuning.js';
 
 import { COLOR } from './palette.js';
 import { Voxels } from './voxels.js';
 
+import type { GuardState } from '../core/guards.js';
 import type { CameraState, DroneMode, DroneState, Heist, LaserState } from '../core/heist.js';
 import type { CameraDef, Door } from '../core/layout.js';
 import type { Nav } from '../core/nav.js';
@@ -83,6 +84,7 @@ export class SecurityView {
   private readonly cameras: CameraRig[] = [];
   private readonly drones: DroneRig[] = [];
   private readonly lasers: LaserRig[] = [];
+  private readonly torches: SightCone[] = [];
   private readonly shutters = new Map<string, { panel: THREE.Object3D; warning: THREE.Object3D; drop: number }>();
   private readonly beacons: THREE.Object3D[] = [];
   private readonly dot = new THREE.BoxGeometry(1, 1, 1);
@@ -91,6 +93,11 @@ export class SecurityView {
     for (const camera of heist.cameras) this.cameras.push(this.buildCamera(camera));
     for (const laser of heist.lasers) this.lasers.push(this.buildLaser(laser));
     for (let i = 0; i < heist.location.drones.length; i++) this.drones.push(this.buildDrone());
+    for (let i = 0; i < heist.location.guards.length; i++) {
+      const torch = new SightCone(materials.additive);
+      this.torches.push(torch);
+      this.root.add(torch.mesh);
+    }
     for (const door of heist.location.doors) {
       if (door.closesAt > 0) this.buildShutter(door);
       if (!door.gap && door.id !== 'service') this.buildBeacon(door.x, door.z);
@@ -101,6 +108,7 @@ export class SecurityView {
     heist.cameras.forEach((camera, i) => this.updateCamera(heist, camera, this.cameras[i], time));
     heist.lasers.forEach((laser, i) => this.updateLaser(heist, laser, this.lasers[i], time));
     this.drones.forEach((rig, i) => this.updateDrone(heist, heist.drones[i] as DroneState | undefined, rig, dt, time));
+    this.torches.forEach((torch, i) => this.updateTorch(heist, heist.guards[i] as GuardState | undefined, torch, time));
     for (const [id, shutter] of this.shutters) {
       const closed = heist.nav.isDoorClosed(id);
       shutter.drop += ((closed ? 1 : 0) - shutter.drop) * Math.min(1, dt * (closed ? 9 : 30));
@@ -244,6 +252,16 @@ export class SecurityView {
     if (drone.mode === 'booting' || down) return;
     rig.cone.mesh.visible = true;
     rig.cone.update(heist.nav, drone.position.x, rig.y, drone.position.z, drone.yaw, DRONE.viewRange, DRONE.viewHalfAngle, hex, drone.sees ? 0.5 : 0.22);
+  }
+
+  private updateTorch(heist: Heist, guard: GuardState | undefined, torch: SightCone, time: number): void {
+    torch.mesh.visible = guard !== undefined && guard.mode !== 'winded';
+    if (!guard || !torch.mesh.visible) return;
+    const hex = guard.sees ? COLOR.red : guard.mode === 'patrol' ? 0xffdc9a : COLOR.amber;
+    // From the torch itself, held out to the right.
+    const x = guard.position.x + Math.sin(guard.yaw) * 0.6 - Math.cos(guard.yaw) * 0.2;
+    const z = guard.position.z + Math.cos(guard.yaw) * 0.6 + Math.sin(guard.yaw) * 0.2;
+    torch.update(heist.nav, x, 1.2, z, guard.yaw, guard.range - 0.6, GUARD.halfAngle, hex, guard.sees ? 0.62 + Math.sin(time * 18) * 0.12 : 0.42);
   }
 
   private buildShutter(door: Door): void {

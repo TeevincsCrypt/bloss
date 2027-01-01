@@ -67,6 +67,11 @@ export interface LaserDef {
 
 export interface DroneDef { id: string; label: string; minLevel: number; path: Vec2[] }
 
+export type Uniform = 'prison' | 'police' | 'dock' | 'museum';
+
+/** A person on a beat: the points they walk between, in a loop. */
+export interface GuardDef { id: string; label: string; uniform: Uniform; path: Vec2[] }
+
 export interface Location {
   id: LocationId;
   name: string;
@@ -83,6 +88,7 @@ export interface Location {
   cameras: CameraDef[];
   lasers: LaserDef[];
   drones: DroneDef[];
+  guards: GuardDef[];
 }
 
 export const pillar = (x: number, z: number): Box => ({ x, z, w: 1.5, d: 1.5, h: WALL_HEIGHT, kind: 'pillar' });

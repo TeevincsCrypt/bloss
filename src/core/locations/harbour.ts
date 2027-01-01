@@ -84,4 +84,8 @@ export const HARBOUR: Location = {
     { id: 'drone3', label: 'DRONE C', minLevel: 5, path: [{ x: 23.5, z: 2 }, { x: 29, z: 5 }, { x: 28.5, z: 18.5 }, { x: 23, z: 17 }] },
     { id: 'drone4', label: 'DRONE D', minLevel: 5, path: [{ x: 17, z: -9 }, { x: 17, z: -27 }, { x: 10, z: -26 }, { x: 0, z: -14.5 }] },
   ],
+  guards: [
+    { id: 'guard1', label: 'DOCK GUARD', uniform: 'dock', path: [{ x: -8, z: 13 }, { x: 3, z: 13 }, { x: 3.5, z: 4.5 }, { x: -7, z: 7.5 }] },
+    { id: 'guard2', label: 'SHIP GUARD', uniform: 'dock', path: [{ x: 1, z: -16 }, { x: 7.5, z: -17.5 }, { x: 8, z: -26 }, { x: 1, z: -25 }] },
+  ],
 };

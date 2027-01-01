@@ -14,6 +14,7 @@ import { newSave, Progression } from './core/progression.js';
 import { Prologue } from './core/prologue.js';
 import { EXTRACTION, PLAYER, SHIFTS } from './core/tuning.js';
 import { ThiefController } from './thief-controller.js';
+import { GuardActor } from './guard-actor.js';
 import { ThiefPawn } from './thief.js';
 import { GameUi } from './ui/game-ui.js';
 import { COLOR, RARITY_COLOR } from './view/palette.js';
@@ -23,6 +24,7 @@ import { HeistStage } from './view/stage.js';
 import type { HeistActions } from './thief-controller.js';
 import type { VoiceId } from './audio/sound.js';
 import type { Cue, Scene, Shot } from './cinematics.js';
+import type { GuardState } from './core/guards.js';
 import type { HeistEvent, HeistResult } from './core/heist.js';
 import type { LocationId, Vec2 } from './core/layout.js';
 import type { KeyValueStore } from './core/progression.js';
@@ -69,6 +71,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
   private state: ScreenId = 'loading';
   private ui: GameUi | null = null;
   private stage: HeistStage | null = null;
+  private readonly guards: GuardActor[] = [];
   private audio: HeistAudio | null = null;
   private camera: CinemaCamera | null = null;
   private controller: ThiefController | null = null;
@@ -174,7 +177,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     this.audio = HeistAudio.create({ isRoot: true });
     this.stage = HeistStage.create({ isRoot: true });
     this.camera = CinemaCamera.create({ isRoot: true });
-    world.add(this.audio, this.stage, this.camera);
+    for (let i = 0; i < Math.max(...SHIFTS.map(shift => shift.guards)); i++) this.guards.push(this.hireGuard(i));
+    world.add(this.audio, this.stage, this.camera, ...this.guards);
     this.applySettings();
 
     const controller = await this.waitForLocalPlayerController();
@@ -192,6 +196,23 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     }
     this.goToTitle();
     void this.audio.prepare(progression.data.seenPrologue ? 'prison' : 'museum', !progression.data.seenPrologue);
+  }
+
+  private hireGuard(index: number): GuardActor {
+    const actor = GuardActor.create({ isRoot: true });
+    actor.onFootstep = running => {
+      const guard = this.heist.guards[index] as GuardState | undefined;
+      if (this.state !== 'playing' || !guard || !this.stage) return;
+      const near = this.hearing(guard, 12);
+      if (near > 0) this.audio?.play('footstep', near * (running ? 0.6 : 0.4), 0.78, 2);
+    };
+    return actor;
+  }
+
+  /** 1 beside the thief, 0 at `reach` metres. */
+  private hearing({ position }: GuardState, reach: number): number {
+    const { player } = this.stage!;
+    return Math.max(0, 1 - Math.hypot(position.x - player.x, position.z - player.z) / reach);
   }
 
   private findPawn(): ThiefPawn | null {
@@ -494,6 +515,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     super.tickPrePhysics(dt);
     const { heist, stage, ui } = this;
     if (!stage || !ui) return;
+    this.guards.forEach((actor, i) => actor.play(stage.inLineup ? null : stage.heist.guards[i] ?? null));
     if (this.state === 'crew') {
       this.turned += dt * TURNTABLE;
       // Starts nearly face on, and spends longest there.
@@ -679,6 +701,16 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       case 'drone-overheat':
         audio.play('jam', 0.25, 0.7);
         break;
+      case 'guard-spot':
+      case 'guard-lost': {
+        const { guard } = event;
+        const spot = event.type === 'guard-spot';
+        // Shouts carry further than mutters.
+        const volume = spot ? 1 : 0.35 + this.hearing(guard, 22) * 0.55;
+        if (spot) audio.play('spotted', 0.4, 1.25);
+        if (spot || this.hearing(guard, 22) > 0) audio.play(`guard-${guard.def.uniform}-${spot ? 'spot' : 'lost'}`, volume);
+        break;
+      }
       case 'jam':
         audio.play('jam', 0.9);
         stage.shockwave(COLOR.violet, 22);

@@ -94,4 +94,8 @@ export const STREET: Location = {
     { id: 'drone3', label: 'POLICE DRONE 3', minLevel: 5, path: [{ x: -18, z: -15 }, { x: -5, z: -17 }, { x: -5, z: -28 }, { x: -16, z: -23 }] },
     { id: 'drone4', label: 'POLICE DRONE 4', minLevel: 5, path: [{ x: 20, z: -16 }, { x: 20, z: -27 }, { x: 11, z: -25 }] },
   ],
+  guards: [
+    { id: 'guard1', label: 'PATROL OFFICER', uniform: 'police', path: [{ x: -16, z: 15.5 }, { x: -2, z: 16 }, { x: 17, z: 16.5 }, { x: 0, z: 14 }] },
+    { id: 'guard2', label: 'BANK OFFICER', uniform: 'police', path: [{ x: 15, z: 3.5 }, { x: 25.5, z: 4 }, { x: 25, z: -4.5 }, { x: 15, z: -4.5 }] },
+  ],
 };

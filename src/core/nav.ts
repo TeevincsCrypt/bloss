@@ -96,6 +96,11 @@ export class Nav {
     return !this.ground.sightBlockers.some(box => segmentHitsBox(a, b, box)) && !this.doorBoxes().some(box => segmentHitsBox(a, b, box));
   }
 
+  /** True when someone could walk straight from a to b. */
+  public clearWalk(a: Vec2, b: Vec2): boolean {
+    return !this.ground.solids.some(box => segmentHitsBox(a, b, box, 0.35)) && !this.doorBoxes().some(box => segmentHitsBox(a, b, box, 0.35));
+  }
+
   /** Metres from `a` along a unit direction before a wall or tall prop, at most `max`. Used to draw view cones. */
   public sightLength(a: Vec2, direction: Vec2, max: number): number {
     const b = { x: a.x + direction.x * max, z: a.z + direction.z * max };

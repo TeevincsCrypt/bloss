@@ -85,6 +85,8 @@ export class Rig {
     return entry;
   }
 
+  public bone(name: string): THREE.Object3D { return this.find(name).bone; }
+
   /** Where a bone starts, in the pawn's space. */
   public at(name: string): THREE.Vector3 { return new THREE.Vector3().setFromMatrixPosition(this.find(name).rest); }
 

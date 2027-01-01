@@ -79,6 +79,30 @@ export const DRONE = {
   hoverHeight: 1.75,
 };
 
+/** People, not machines: the jammer does nothing to them, and a sprinting thief outruns them. */
+export const GUARD = {
+  walkSpeed: 1.5,
+  chaseSpeed: 4.5,
+  searchSpeed: 2.6,
+  range: 7.5,
+  halfAngle: 0.44,         // rad either side of the torch beam
+  touch: 1,                // m at which a guard notices someone even behind them
+  fill: 16,                // at close range; fades out towards the edge of the beam
+  grab: 26,                // per second within arm's reach
+  hearRange: 4.5,          // turns round when someone sprints this close
+  lookTime: 1.3,
+  reaction: 0.6,           // s of surprise before giving chase
+  loseSightAfter: 1.5,
+  instinct: 0.5,           // s a guard still knows where you went after losing sight
+  breath: 4,               // s of running before they have to stop
+  leash: 10,               // m from their beat that they will go
+  calm: 4,                 // s after giving up before they will run again
+  restTime: 2.6,
+  searchTime: 2.4,
+  pause: 1.6,              // s at each point of the beat
+  reach: 1,
+};
+
 export const EXTRACTION = {
   radius: 2.8,
   duration: 8,
@@ -121,15 +145,17 @@ export interface ShiftDef {
   droneOffset: number;
   droneSpeed: number;
   drones: number;            // how many drones the place owns this shift
+  /** How many people are on duty. */
+  guards: number;
   duration: number;          // s
 }
 
 export const SHIFTS: ShiftDef[] = [
-  { name: 'BREAKOUT', location: 'prison', blurb: 'Rob the prison on your way out', valueMultiplier: 1, fillMultiplier: 0.7, sweepMultiplier: 0.8, laserOffset: 0, droneOffset: 0, droneSpeed: 0.8, drones: 3, duration: 240 },
-  { name: 'NEON STREET', location: 'street', blurb: 'A jeweller, a bank, and sharper cameras', valueMultiplier: 1.15, fillMultiplier: 0.9, sweepMultiplier: 1.1, laserOffset: 0, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 230 },
-  { name: 'COLD CARGO', location: 'harbour', blurb: 'A ship full of gold. Lasers wake early', valueMultiplier: 1.35, fillMultiplier: 1.05, sweepMultiplier: 1.15, laserOffset: 1, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 220 },
-  { name: 'GALA NIGHT', location: 'museum', blurb: 'The BLOSS Museum opens its Royal Vault', valueMultiplier: 1.75, fillMultiplier: 1.05, sweepMultiplier: 1.2, laserOffset: 1, droneOffset: 0, droneSpeed: 1, drones: 4, duration: 210 },
-  { name: 'MAXIMUM SECURITY', location: 'museum', blurb: 'Everything. All at once.', valueMultiplier: 2.2, fillMultiplier: 1.2, sweepMultiplier: 1.3, laserOffset: 2, droneOffset: 1, droneSpeed: 1.08, drones: 4, duration: 200 },
+  { name: 'BREAKOUT', location: 'prison', blurb: 'Rob the prison on your way out', valueMultiplier: 1, fillMultiplier: 0.7, sweepMultiplier: 0.8, laserOffset: 0, droneOffset: 0, droneSpeed: 0.8, drones: 3, guards: 1, duration: 240 },
+  { name: 'NEON STREET', location: 'street', blurb: 'A jeweller, a bank, and sharper cameras', valueMultiplier: 1.15, fillMultiplier: 0.9, sweepMultiplier: 1.1, laserOffset: 0, droneOffset: 0, droneSpeed: 1, drones: 4, guards: 2, duration: 230 },
+  { name: 'COLD CARGO', location: 'harbour', blurb: 'A ship full of gold. Lasers wake early', valueMultiplier: 1.35, fillMultiplier: 1.05, sweepMultiplier: 1.15, laserOffset: 1, droneOffset: 0, droneSpeed: 1, drones: 4, guards: 2, duration: 220 },
+  { name: 'GALA NIGHT', location: 'museum', blurb: 'The BLOSS Museum opens its Royal Vault', valueMultiplier: 1.75, fillMultiplier: 1.05, sweepMultiplier: 1.2, laserOffset: 1, droneOffset: 0, droneSpeed: 1, drones: 4, guards: 2, duration: 210 },
+  { name: 'MAXIMUM SECURITY', location: 'museum', blurb: 'Everything. All at once.', valueMultiplier: 2.2, fillMultiplier: 1.2, sweepMultiplier: 1.3, laserOffset: 2, droneOffset: 1, droneSpeed: 1.08, drones: 4, guards: 2, duration: 200 },
 ];
 
 export type UpgradeId = 'boots' | 'cloak' | 'bag' | 'jammer' | 'hands' | 'boost';
@@ -144,7 +170,7 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   boots: { name: 'Speed Boots', effect: '+7% movement speed', prices: [400, 1000, 2200] },
   cloak: { name: 'Stealth Cloak', effect: '-15% detection speed, -6% sight range', prices: [500, 1200, 2600] },
   bag: { name: 'Larger Bag', effect: '+3 bag space', prices: [450, 1100, 2400] },
-  jammer: { name: 'Security Jammer', effect: '+1 charge: blinds all security for 5s', prices: [600, 1400, 2800] },
+  jammer: { name: 'Security Jammer', effect: '+1 charge: blinds cameras, lasers and drones for 5s', prices: [600, 1400, 2800] },
   hands: { name: 'Quick Hands', effect: '-18% stealing time', prices: [350, 900, 2000] },
   boost: { name: 'Extraction Boost', effect: '-1.4s extraction countdown', prices: [400, 1000, 2200] },
 };

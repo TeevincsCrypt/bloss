@@ -281,7 +281,8 @@ export class Hud {
     const on = heist.exposure > 0.5 || heist.jamLeft > 0;
     this.eye.style.opacity = on ? '1' : '0';
     if (!on) return;
-    if (heist.jamLeft > 0) {
+    // The jammer does nothing to a guard, so being seen by one matters more.
+    if (heist.jamLeft > 0 && !heist.seen) {
       setText(this.who, `SECURITY JAMMED ${heist.jamLeft.toFixed(1)}`);
       setVar(this.eyeBar, '--fill', '#a06bff');
       setVar(this.eyeBar, '--v', (heist.jamLeft / 5).toFixed(3));

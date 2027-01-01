@@ -305,7 +305,7 @@ export class GameUi {
         el('p', 'tagline', 'YOUR LOOT HAS BEEN LOST.'),
         el('p', '', `${result.reason}.`),
         el('div', 'stats', stat('LOOT LOST', money(result.haul)), stat('ARTEFACTS', String(result.items.length)), stat('TIME SURVIVED', time), stat('SECURITY LEVEL', String(result.level))),
-        el('p', '', result.haul >= 800 ? 'You were carrying a good haul. Next time, leave one artefact earlier.' : 'Stay out of the light on the floor: that is what the cameras see.'),
+        el('p', '', result.haul >= 800 ? 'You were carrying a good haul. Next time, leave one artefact earlier.' : 'Stay out of the light on the floor: that is what cameras, drones and guards can see.'),
         el('div', 'purse', `Your banked ${money(progression.data.credits)} is safe`),
         row);
     }
@@ -363,7 +363,8 @@ export class GameUi {
         rule('Five thieves.', 'Pick one before each heist. Each has a strength and a weakness.'),
         rule('Steal.', 'Walk up to a case and press E. Everything you take fills the Greed Meter.'),
         rule('Greed wakes security.', 'Each level adds cameras, lasers, drones or shutters. It never goes back down.'),
-        rule('Stay out of the light.', 'Cones on the floor show exactly what cameras and drones can see. A full detection bar ends the heist.'),
+        rule('Stay out of the light.', 'Cones on the floor show exactly what cameras, drones and torches can see. A full detection bar ends the heist.'),
+        rule('Watch the guards.', 'They walk a beat with a torch. Slip behind them, hide behind walls and tall things, or sprint: you are faster and they run out of breath. The jammer does not work on people.'),
         rule('Time lasers, jump low beams.', 'Gates flicker before they switch on. Floor scanners can be jumped.'),
         rule('Escape to keep it.', 'Follow the EXIT marker and hold the pad. Leaving it stops the countdown; being seen halves its speed.'),
         rule('One more?', 'With loot on the pad, press F to go back for one marked treasure. Security goes up a level, but escape with it and everything you were holding counts twice.'),

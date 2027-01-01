@@ -6,6 +6,7 @@ import { registerGeneratedClassMetadata, registerGeneratedPropertyMetadata } fro
 
 import './cinema-camera.js';
 import './game-mode.js';
+import './guard-actor.js';
 import './thief-controller.js';
 import './thief.js';
 import './audio/sound.js';

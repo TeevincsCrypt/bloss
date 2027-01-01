@@ -2,7 +2,7 @@
 import { CREW } from '../src/core/crew.js';
 import { Heist } from '../src/core/heist.js';
 import { newSave } from '../src/core/progression.js';
-import { CAMERA, PLAYER } from '../src/core/tuning.js';
+import { CAMERA, GUARD, PLAYER } from '../src/core/tuning.js';
 
 import type { CrewId } from '../src/core/crew.js';
 import type { HeistEvent, HeistResult, UpgradeLevels } from '../src/core/heist.js';
@@ -59,7 +59,7 @@ export function playBot(targets: string[], options: BotOptions): { result: Heist
     }
 
     let moving = false;
-    const chased = heist.drones.some(d => d.mode === 'chase');
+    const chased = heist.drones.some(d => d.mode === 'chase') || heist.guards.some(g => g.mode === 'chase');
     const sprint = heist.seen || chased || heist.level >= 5;
     const speed = PLAYER.walkSpeed * heist.speedFactor * (sprint ? PLAYER.sprintMultiplier : 1);
     idle -= DT;
@@ -97,6 +97,7 @@ export function playBot(targets: string[], options: BotOptions): { result: Heist
 }
 
 const threatNear = (heist: Heist, p: Vec2): boolean => heist.drones.some(d => awake(d) && Math.hypot(d.position.x - p.x, d.position.z - p.z) < 10)
+  || heist.guards.some(g => Math.hypot(g.position.x - p.x, g.position.z - p.z) < 12)
   || heist.cameras.some(c => c.active && Math.hypot(c.def.x - p.x, c.def.z - p.z) < c.range + 3);
 
 const GRID = 0.5;
@@ -117,6 +118,11 @@ function plan(heist: Heist, open: Int32Array, from: Vec2, to: Vec2): Vec2[] {
     for (const d of drones) {
       const gap = Math.hypot(d.position.x - p.x, d.position.z - p.z);
       if (gap < 7) extra += (7 - gap) * 1.3;
+    }
+    for (const g of heist.guards) {
+      const gap = Math.hypot(g.position.x - p.x, g.position.z - p.z);
+      if (gap < 4) extra += (4 - gap) * 2;
+      if (inBeam(heist, g, p, 0.8)) extra += 4;
     }
     if (Math.hypot(p.x - from.x, p.z - from.z) < 8) for (const c of cameras) if (inCone(heist, c, p, 0.3)) extra += 3;
     return extra;
@@ -154,6 +160,12 @@ function inCone(heist: Heist, camera: Heist['cameras'][number], p: Vec2, margin:
   return d < camera.range + margin && Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) < CAMERA.halfAngle + 0.12 && heist.nav.canSee(camera.def, p);
 }
 
+const inBeam = (heist: Heist, g: Heist['guards'][number], p: Vec2, margin: number): boolean => {
+  const d = Math.hypot(p.x - g.position.x, p.z - g.position.z);
+  const angle = Math.atan2(p.x - g.position.x, p.z - g.position.z) - g.yaw;
+  return d < g.range + margin && Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) < GUARD.halfAngle + 0.15 && heist.nav.canSee(g.position, p);
+};
+
 function lineGap(heist: Heist, laser: Heist['lasers'][number], p: Vec2): number {
   const line = heist.laserLine(laser);
   const alongX = line.z1 === line.z2;
@@ -169,5 +181,6 @@ function risky(heist: Heist, now: Vec2, ahead: Vec2): boolean {
     const inside = (p: Vec2): boolean => inCone(heist, camera, p, 0.4);
     if (inside(ahead) && !inside(now)) return true;
   }
+  if (heist.guards.some(g => inBeam(heist, g, ahead, 0.6) && !inBeam(heist, g, now, 0.6))) return true;
   return heist.lasers.some(l => (l.on || l.warning) && !l.def.low && lineGap(heist, l, ahead) < 0.7 && lineGap(heist, l, now) >= 0.4);
 }

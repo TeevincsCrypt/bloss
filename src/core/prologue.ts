@@ -15,7 +15,7 @@ import type { ShiftDef } from './tuning.js';
 /** The museum on the night of the job. The doors answer to the story here, not to the security level. */
 const NIGHT: Location = { ...MUSEUM, goal: 'Take the BLOSS Relic.', spawn: { x: 0, z: -7 }, doors: MUSEUM.doors.map(door => ({ ...door, closesAt: 0 })) };
 const JOB: ShiftDef = {
-  name: 'THE RELIC JOB', location: 'museum', blurb: '', valueMultiplier: 1, fillMultiplier: 0.6, sweepMultiplier: 0.9, laserOffset: 0, droneOffset: 0, droneSpeed: 0.9, drones: 4, duration: 100,
+  name: 'THE RELIC JOB', location: 'museum', blurb: '', valueMultiplier: 1, fillMultiplier: 0.6, sweepMultiplier: 0.9, laserOffset: 0, droneOffset: 0, droneSpeed: 0.9, drones: 4, guards: 0, duration: 100,
 };
 
 /** Room in the bag for whatever a curious player grabs on the way. */

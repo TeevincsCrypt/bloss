@@ -61,4 +61,14 @@ for (const [who, [voice, speed, pitch]] of Object.entries(CREW)) {
     await speak(who === 'shade' ? id : `${who}-${id}`, text, voice, speed, `asetrate=${24000 * pitch},aresample=24000,atempo=${(1 / pitch).toFixed(3) > 1.1 ? 1.1 : (1 / pitch).toFixed(3)},highpass=f=70,bass=g=3:f=140,apad=pad_dur=0.2,aecho=0.9:0.4:38:0.12,loudnorm=I=-15:TP=-1.5`);
   }
 }
+// The guards: one voice for each uniform, calling out across a yard.
+const GUARDS = {
+  prison: ['am_michael', { spot: 'Hey! Inmate! Stop right there!', lost: 'Lost them. Keep your eyes open.' }],
+  police: ['am_eric', { spot: 'Police! Stay where you are!', lost: 'Suspect is gone. Resuming patrol.' }],
+  dock: ['am_onyx', { spot: 'Oi! Get away from there!', lost: 'Must have been a rat.' }],
+  museum: ['bm_lewis', { spot: 'You there! The museum is closed!', lost: 'I am far too old for this.' }],
+};
+for (const [who, [voice, lines]] of Object.entries(GUARDS)) {
+  for (const [id, text] of Object.entries(lines)) await speak(`guard-${who}-${id}`, text, voice, 1.05, 'highpass=f=140,apad=pad_dur=0.3,aecho=0.9:0.5:70:0.18,loudnorm=I=-16:TP=-1.5');
+}
 console.log('Voice lines written');

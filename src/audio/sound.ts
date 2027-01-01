@@ -16,6 +16,11 @@ const SOUNDS = {
   footstep: '@project/assets/sounds/footstep.mp3', 'extract-start': '@project/assets/sounds/extract-start.mp3', 'extract-tick': '@project/assets/sounds/extract-tick.mp3',
   success: '@project/assets/sounds/success.mp3', fail: '@project/assets/sounds/fail.mp3',
   boom: '@project/assets/sounds/boom.mp3', whoosh: '@project/assets/sounds/whoosh.mp3', thunder: '@project/assets/sounds/thunder.mp3',
+  // The guards call out across the place, so they never cut off the announcer.
+  'guard-prison-spot': '@project/assets/sounds/voice-guard-prison-spot.mp3', 'guard-prison-lost': '@project/assets/sounds/voice-guard-prison-lost.mp3',
+  'guard-police-spot': '@project/assets/sounds/voice-guard-police-spot.mp3', 'guard-police-lost': '@project/assets/sounds/voice-guard-police-lost.mp3',
+  'guard-dock-spot': '@project/assets/sounds/voice-guard-dock-spot.mp3', 'guard-dock-lost': '@project/assets/sounds/voice-guard-dock-lost.mp3',
+  'guard-museum-spot': '@project/assets/sounds/voice-guard-museum-spot.mp3', 'guard-museum-lost': '@project/assets/sounds/voice-guard-museum-lost.mp3',
   'lights-out': '@project/assets/sounds/lights-out.mp3', 'cell-door': '@project/assets/sounds/cell-door.mp3', siren: '@project/assets/sounds/siren.mp3',
 } as const;
 

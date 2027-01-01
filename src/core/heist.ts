@@ -3,14 +3,16 @@
  * It knows nothing about rendering. The game mode feeds it the player's position each frame and shows the events it emits.
  */
 import { NO_TALENT } from './crew.js';
+import { Guards } from './guards.js';
 import { caseSize, doorBox, roomAt } from './layout.js';
 import { LOCATIONS } from './locations/index.js';
 import { Nav } from './nav.js';
 import {
-  ARTEFACTS, BONUS, CAMERA, DRONE, EXPOSURE, EXTRACTION, LEVEL_NAMES, LEVEL_THRESHOLDS, ONE_MORE, PLAYER, RUN, SHIFTS, UPGRADE_EFFECT,
+  ARTEFACTS, BONUS, CAMERA, DRONE, EXPOSURE, EXTRACTION, GUARD, LEVEL_NAMES, LEVEL_THRESHOLDS, ONE_MORE, PLAYER, RUN, SHIFTS, UPGRADE_EFFECT,
 } from './tuning.js';
 
 import type { Talent } from './crew.js';
+import type { GuardState } from './guards.js';
 import type { CameraDef, DroneDef, ExhibitDef, LaserDef, Location, Vec2 } from './layout.js';
 import type { DistanceField } from './nav.js';
 import type { ArtefactDef, ShiftDef, UpgradeId } from './tuning.js';
@@ -58,6 +60,7 @@ export type HeistEvent =
   | { type: 'door'; id: string }
   | { type: 'drone-chase'; id: string }
   | { type: 'drone-overheat'; id: string }
+  | { type: 'guard-spot' | 'guard-lost'; guard: GuardState }
   | { type: 'jam' }
   | { type: 'extraction-start' }
   | { type: 'extraction-state'; state: 'running' | 'seen' | 'left' }
@@ -104,6 +107,7 @@ export class Heist {
   public readonly cameras: CameraState[];
   public readonly lasers: LaserState[];
   public readonly drones: DroneState[];
+  private readonly watch: Guards;
 
   public greed = 0;
   public level = 1;
@@ -164,6 +168,7 @@ export class Heist {
     this.drones = this.location.drones.slice(0, this.shift.drones).map(def => ({
       def, mode: 'dormant', position: { ...def.path[0] }, yaw: 0, sees: false, waypoint: 1, unseen: 0, bootLeft: DRONE.bootTime, heat: 0, coolLeft: 0, searchLeft: 0, target: { ...def.path[0] },
     }));
+    this.watch = new Guards(this.location, this.shift.guards, this.nav, (type, guard) => this.events.push({ type, guard }));
     this.applyLevel();
     this.updateCameras(0);
     this.updateLasers();
@@ -211,6 +216,9 @@ export class Heist {
     }
     return best;
   }
+
+  /** People on a beat. */
+  public get guards(): GuardState[] { return this.watch.all; }
 
   /** The closest drone that is awake, for its hum. */
   public nearestDrone(): { position: Vec2 | null } {
@@ -313,6 +321,7 @@ export class Heist {
     this.updateCameras(dt);
     this.updateLasers();
     this.updateDrones(dt);
+    this.watch.update(dt, { player: player.position, loud: player.sprinting && player.moving, sight: this.sightScale, pace: this.shift.droneSpeed });
     this.updateExposure(dt);
     this.updateStealing(dt);
     this.updateExtraction(dt);
@@ -616,6 +625,11 @@ export class Heist {
       const gap = distance(drone.position, this.player.position);
       const closeness = 1 - 0.85 * Math.min(1, gap / DRONE.viewRange);
       consider(gap < EXPOSURE.grabRange ? EXPOSURE.grabRate : DRONE.fill[i] * closeness, drone.def.label);
+    }
+    for (const guard of this.watch.all) {
+      if (!guard.sees) continue;
+      const gap = distance(guard.position, this.player.position);
+      consider(gap < EXPOSURE.grabRange ? GUARD.grab : GUARD.fill * (1 - 0.85 * Math.min(1, gap / GUARD.range)), guard.def.label);
     }
     this.seen = fill > 0;
     this.seenBy = source;
