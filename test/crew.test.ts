@@ -40,16 +40,17 @@ QUnit.test('ace takes longer to be recognised', assert => {
   assert.ok(survives('ace') > survives('shade'));
 });
 
-QUnit.test('every thief can rob every place the first time they reach it', assert => {
-  const plans: string[][] = [['coin-a', 'keys', 'cash-a'], ['necklace-a', 'ring'], ['cash-a', 'mask', 'heart'], ['coin-b', 'necklace-a', 'coin-a']];
-  for (const crew of CREW_IDS) {
+// One test for each thief, so that `--filter` can run them side by side: each plays sixteen heists.
+for (const crew of CREW_IDS) {
+  QUnit.test(`${crew} can rob every place the first time they reach it`, assert => {
+    const plans: string[][] = [['coin-a', 'keys', 'cash-a'], ['necklace-a', 'ring'], ['cash-a', 'mask', 'heart'], ['coin-b', 'necklace-a', 'coin-a']];
     plans.forEach((targets, shift) => {
       let wins = 0;
       for (let i = 0; i < 4; i++) if (playBot(targets, { careful: true, shift, crew, location: LOCATIONS[SHIFTS[shift].location], upgrades: shift === 0 ? {} : { boots: 1 }, delay: i * 1.7 }).result.success) wins++;
       assert.ok(wins >= 2, `${crew}, shift ${shift + 1}: ${wins}/4`);
     });
-  }
-});
+  });
+}
 
 QUnit.test('the choice is saved, and a save from before there was a choice still loads', assert => {
   const files = new Map<string, string>();

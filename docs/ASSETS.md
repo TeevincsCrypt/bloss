@@ -2,7 +2,7 @@
 
 | Asset | Source | Licence |
 | --- | --- | --- |
-| Prison, street, harbour, museum, props, signs, cameras, lasers, drones, effects | Original, built in code (`src/view/`) | This project's own |
+| Prison, street, harbour, museum, hideout, props, signs, cameras, lasers, drones, effects | Original, built in code (`src/view/`) | This project's own |
 | The BLOSS Relic | **Generated with Meshy** (meshy.ai) and imported with `tools/import-model.mjs`: `assets/models/imported/relic.glb` | CC BY 4.0, as entered at import |
 | The other eleven kinds of artefact, and a built-in Relic used if the model cannot load | Original, built in code (`src/view/artefacts.ts`). **Not Meshy-generated** | This project's own |
 | Five thieves and their portraits | Original costumes in code (`src/view/costumes.ts`), worn by the engine's mannequin body and animations. The portraits are pictures of them taken in the game | Costumes own; mannequin ships with the Studio engine |

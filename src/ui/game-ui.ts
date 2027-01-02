@@ -2,7 +2,8 @@
 import * as ENGINE from '@gnsx/genesys.js';
 
 import { CREW, CREW_IDS } from '../core/crew.js';
-import { SHIFTS, UPGRADES } from '../core/tuning.js';
+import { collected, firstShiftWith, STANDS } from '../core/hideout.js';
+import { ARTEFACTS, SHIFTS, UPGRADES } from '../core/tuning.js';
 import { IMPORTED_MODELS } from '../data-models.js';
 
 import { button, clock, el, money, setHidden, setText, setVar } from './dom.js';
@@ -12,9 +13,9 @@ import { CSS } from './styles.js';
 import type { CrewId } from '../core/crew.js';
 import type { HeistResult } from '../core/heist.js';
 import type { Progression, SaveData } from '../core/progression.js';
-import type { UpgradeId } from '../core/tuning.js';
+import type { ArtefactKind, UpgradeId } from '../core/tuning.js';
 
-export type ScreenId = 'loading' | 'title' | 'crew' | 'cinematic' | 'playing' | 'paused' | 'result';
+export type ScreenId = 'loading' | 'title' | 'crew' | 'hideout' | 'cinematic' | 'playing' | 'paused' | 'result';
 type PanelId = 'how' | 'upgrades' | 'credits';
 
 export interface UiEvents {
@@ -23,6 +24,10 @@ export interface UiEvents {
   /** Opens the line-up. */
   onCrew(): void;
   onChoose(id: CrewId): void;
+  /** Opens the hideout. */
+  onHideout(): void;
+  /** Looks at one stand, or at the whole room. */
+  onStand(kind: ArtefactKind | null): void;
   /** Plays the opening again. */
   onIntro(): void;
   onSkipPrologue(): void;
@@ -55,6 +60,11 @@ export class GameUi {
   private readonly playButton: HTMLButtonElement;
   private readonly crewCard = el('div', 'who');
   private readonly crewFaces = new Map<CrewId, HTMLButtonElement>();
+  private readonly standCard = el('div', 'who stand');
+  private readonly standChips: HTMLButtonElement[] = [];
+  /** Which stand is in view; -1 is the whole room. */
+  private stand = -1;
+  private fresh: readonly ArtefactKind[] = [];
   private readonly restart: HTMLButtonElement;
   private readonly skipPrologue: HTMLButtonElement;
   private readonly records = el('div', 'records');
@@ -90,7 +100,7 @@ export class GameUi {
       el('h1', 'logo', 'BLOSS'),
       el('p', 'tagline', 'The greedier you get, the harder it gets.'),
       el('div', 'shift plate', this.previous, el('div', '', this.shiftName, this.shiftBlurb), this.next),
-      el('div', 'menu', this.playButton, button('HOW TO PLAY', '', open('how')), button('UPGRADES', '', open('upgrades')), button('PLAY THE OPENING', '', click(() => events.onIntro())), button('CREDITS', '', open('credits'))),
+      el('div', 'menu', this.playButton, button('HOW TO PLAY', '', open('how')), button('UPGRADES', '', open('upgrades')), button('YOUR HIDEOUT', '', click(() => events.onHideout())), button('PLAY THE OPENING', '', click(() => events.onIntro())), button('CREDITS', '', open('credits'))),
       this.records);
 
     // Line-up
@@ -103,6 +113,20 @@ export class GameUi {
       el('div', 'label', 'CHOOSE YOUR THIEF'), this.crewCard, el('div', 'faces', ...this.crewFaces.values()),
       el('div', 'row', button('START HEIST', 'primary', click(() => events.onPlay(this.shift, false))), button('BACK', 'secondary', click(() => events.onMenu()))));
 
+    // Hideout
+    STANDS.forEach((kind, i) => {
+      const chip = button('', 'chip', click(() => this.visit(i)));
+      chip.setAttribute('aria-label', ARTEFACTS[kind].name);
+      this.standChips.push(chip);
+    });
+    const before = button('‹', 'secondary', click(() => this.visit(this.stand - 1)));
+    const after = button('›', 'secondary', click(() => this.visit(this.stand + 1)));
+    before.setAttribute('aria-label', 'Previous stand');
+    after.setAttribute('aria-label', 'Next stand');
+    const hideout = el('div', 'screen crew home',
+      el('div', 'label', 'YOUR HIDEOUT'), this.standCard, el('div', 'chips', ...this.standChips),
+      el('div', 'row', before, after, button('BACK', 'secondary', click(() => events.onMenu()))));
+
     // Pause
     this.restart = button('RESTART HEIST', 'secondary', click(() => events.onPlay(this.shift, true)));
     this.skipPrologue = button('SKIP TO THE BREAKOUT', 'secondary', click(() => events.onSkipPrologue()));
@@ -114,7 +138,7 @@ export class GameUi {
 
     this.screens = {
       loading: el('div', 'loading', el('div', 'logo', 'BLOSS'), el('div', 'label', 'CASING THE CITY...')),
-      title, crew, paused,
+      title, crew, hideout, paused,
       cinematic: el('div', 'cinematic', el('i', 'bar-top'), el('i', 'bar-bottom'), this.placeCard, this.filmLogo, this.subtitle, el('div', 'skip label', this.isTouch ? 'TAP TO SKIP' : 'SPACE OR CLICK TO SKIP')),
       result: el('div', 'screen modal', this.resultCard),
     };
@@ -151,6 +175,7 @@ export class GameUi {
     this.applyTouch();
     window.addEventListener('pointerdown', this.pressed);
     window.addEventListener('keydown', this.crewKeys);
+    window.addEventListener('keydown', this.homeKeys);
     this.coarse?.addEventListener('change', this.applyTouch);
     this.refreshTitle();
     this.show('loading');
@@ -166,6 +191,7 @@ export class GameUi {
   public destroy(): void {
     window.removeEventListener('pointerdown', this.pressed);
     window.removeEventListener('keydown', this.crewKeys);
+    window.removeEventListener('keydown', this.homeKeys);
     this.coarse?.removeEventListener('change', this.applyTouch);
     this.root.remove();
     this.style.remove();
@@ -189,6 +215,10 @@ export class GameUi {
     setHidden(this.hud.root, screen !== 'playing' && screen !== 'paused');
     if (screen === 'title') this.refreshTitle();
     if (screen === 'crew') this.refreshCrew();
+    if (screen === 'hideout') {
+      this.stand = -1;
+      this.refreshStand();
+    }
   }
 
   // ---------------------------------------------------------------- line-up
@@ -218,6 +248,51 @@ export class GameUi {
     else if (e.code === 'Escape') this.events.onMenu();
     else return;
     // The buttons must not take the same press as a click.
+    e.preventDefault();
+  };
+
+  // ---------------------------------------------------------------- hideout
+
+  /** What the last heist brought home for the first time. */
+  public setFresh(kinds: readonly ArtefactKind[]): void { this.fresh = kinds; }
+
+  private visit(index: number): void {
+    const stops = STANDS.length + 1;
+    this.stand = (index + 1 + stops) % stops - 1;
+    this.events.onStand(this.stand < 0 ? null : STANDS[this.stand]);
+    this.refreshStand();
+  }
+
+  private refreshStand(): void {
+    const { stash } = this.progression.data;
+    const kind = this.stand < 0 ? null : STANDS[this.stand];
+    if (!kind) {
+      const have = collected(stash);
+      const news = this.fresh.length;
+      this.standCard.replaceChildren(el('b', 'display', `${have} of ${STANDS.length}`), el('p', 'tagline', have === STANDS.length ? 'The collection is complete.' : 'treasures brought home'),
+        el('p', '', have === 0 ? 'Empty, for now. Escape with something and it goes on show here.' : have === STANDS.length ? 'There is nothing left in this city worth stealing. Except more.' : 'Everything you escape with goes on show. Bring home one of each.'),
+        news > 0 ? el('p', 'good', `${news} new from your last escape`) : '');
+    } else {
+      const { name, value, rarity } = ARTEFACTS[kind];
+      const taken = stash[kind];
+      const shift = firstShiftWith(kind);
+      this.standCard.replaceChildren(el('b', 'display', name), el('p', 'tagline', `${rarity === 'relic' ? 'One of a kind' : rarity[0].toUpperCase() + rarity.slice(1)} · worth ${money(value)}`),
+        taken > 0 ? el('p', 'good', `${taken === 1 ? 'Stolen once' : `Stolen ${taken} times`}${this.fresh.includes(kind) ? ', new from your last escape' : ''}`) : el('p', 'bad', `Not stolen yet. Look in shift ${shift + 1}, ${SHIFTS[shift].name}.`));
+    }
+    this.standChips.forEach((chip, i) => {
+      chip.classList.toggle('have', stash[STANDS[i]] > 0);
+      chip.classList.toggle('on', i === this.stand);
+      chip.setAttribute('aria-pressed', String(i === this.stand));
+    });
+  }
+
+  /** Arrows or A and D walk along the stands, Escape goes back. */
+  private readonly homeKeys = (e: KeyboardEvent): void => {
+    if (this.current !== 'hideout' || e.repeat) return;
+    const step = ['ArrowRight', 'KeyD'].includes(e.code) ? 1 : ['ArrowLeft', 'KeyA'].includes(e.code) ? -1 : 0;
+    if (step !== 0) this.visit(this.stand + step);
+    else if (e.code === 'Escape') this.events.onMenu();
+    else return;
     e.preventDefault();
   };
 
@@ -269,17 +344,18 @@ export class GameUi {
     this.refreshTitle();
   }
 
-  public showResult(result: HeistResult, broken: string[], unlocked: number | null): void {
+  public showResult(result: HeistResult, broken: string[], unlocked: number | null, fresh: readonly ArtefactKind[]): void {
     const { events, progression } = this;
     const card = this.resultCard;
     card.classList.toggle('failed', !result.success);
     const stat = (label: string, value: string): HTMLElement => el('div', '', el('span', 'label', label), el('b', '', value));
     const time = clock(result.time);
     const again = button(result.success ? 'STEAL AGAIN' : 'TRY AGAIN', 'primary', () => { events.onClick(); events.onPlay(unlocked ?? this.shift, unlocked === null); });
-    const row = el('div', 'row', again, button('UPGRADES', 'secondary', () => { events.onClick(); this.openPanel('upgrades'); }), button('CHANGE THIEF', 'secondary', () => { events.onClick(); events.onCrew(); }), button('MAIN MENU', 'secondary', () => { events.onClick(); events.onMenu(); }));
+    const home = button('HIDEOUT', 'secondary', () => { events.onClick(); events.onHideout(); });
+    const row = el('div', 'row', again, home, button('UPGRADES', 'secondary', () => { events.onClick(); this.openPanel('upgrades'); }), button('CHANGE THIEF', 'secondary', () => { events.onClick(); events.onCrew(); }), button('MAIN MENU', 'secondary', () => { events.onClick(); events.onMenu(); }));
     if (result.success) {
       const badges = [result.perfect && 'PERFECT HEIST', result.finalSecond && 'FINAL SECOND', result.impossible && 'IMPOSSIBLE HAUL', result.gotRelic && 'BLOSS RELIC STOLEN',
-        ...broken.map(name => `NEW RECORD: ${name}`), unlocked !== null && `UNLOCKED: ${SHIFTS[unlocked].name}`].filter((b): b is string => typeof b === 'string');
+        ...broken.map(name => `NEW RECORD: ${name}`), fresh.length > 0 && `NEW IN YOUR HIDEOUT: ${fresh.length}`, unlocked !== null && `UNLOCKED: ${SHIFTS[unlocked].name}`].filter((b): b is string => typeof b === 'string');
       if (unlocked !== null) again.textContent = `NEXT SHIFT: ${SHIFTS[unlocked].name}`;
       const names = new Map<string, { count: number; value: number }>();
       for (const item of result.items) {
@@ -368,6 +444,7 @@ export class GameUi {
         rule('Time lasers, jump low beams.', 'Gates flicker before they switch on. Floor scanners can be jumped.'),
         rule('Escape to keep it.', 'Follow the EXIT marker and hold the pad. Leaving it stops the countdown; being seen halves its speed.'),
         rule('One more?', 'With loot on the pad, press F to go back for one marked treasure. Security goes up a level, but escape with it and everything you were holding counts twice.'),
+        rule('Your hideout.', 'The first of each treasure you escape with goes on show there. Empty stands say where to look.'),
         rule('Everything has a weight.', 'A heavy bag slows you down. Drop the cheapest item with G.')),
       el('div', 'keys', ...CONTROLS.map(([key, text]) => el('div', '', el('kbd', '', key), el('span', '', text)))));
   }
@@ -398,7 +475,7 @@ export class GameUi {
     return this.panel('CREDITS', el('div', 'about',
       line('BLOSS', 'was made for The Sandbox "Steal a..." Game Jam.'),
       line('Engine:', 'Genesys.js, the engine of The Sandbox Studio.'),
-      line('Prison, street, harbour, museum and artefacts:', 'original models, built in code for this game.'),
+      line('Prison, street, harbour, museum, hideout and artefacts:', 'original models, built in code for this game.'),
       line('The crew:', 'five original costumes on the Genesys mannequin.'),
       line('Music, ambience and sound effects:', 'original, synthesised for this game.'),
       line('Announcer and crew:', 'synthetic voices made with Kokoro-82M (Apache 2.0).'),

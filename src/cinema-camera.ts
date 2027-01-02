@@ -20,6 +20,7 @@ export class CinemaCamera extends ENGINE.ViewTargetCameraNode {
   private clock = 0;
   private looping = false;
   private orbiting = false;
+  private aim: { from: THREE.Vector3; look: THREE.Vector3; fov: number } | null = null;
   private onShot: ((shot: Shot) => void) | null = null;
   private onDone: (() => void) | null = null;
   private readonly look = new THREE.Vector3();
@@ -33,6 +34,7 @@ export class CinemaCamera extends ENGINE.ViewTargetCameraNode {
   /** Plays the shots in order. A looping list never finishes; any other hands over to `onDone` once. */
   public run(shots: Shot[], onShot: (shot: Shot) => void, onDone: (() => void) | null = null): void {
     this.shots = shots;
+    this.aim = null;
     this.index = 0;
     this.clock = 0;
     this.orbiting = false;
@@ -51,16 +53,39 @@ export class CinemaCamera extends ENGINE.ViewTargetCameraNode {
     this.place();
   }
 
+  /** Glides to a view and stays there. The first one is a cut. */
+  public glide(from: THREE.Vector3, look: THREE.Vector3, fov: number): void {
+    const cut = this.aim === null;
+    if (cut) this.stop();
+    this.aim = { from, look, fov };
+    if (cut) {
+      this.position.copy(from);
+      this.look.copy(look);
+      this.setActive(true);
+    }
+  }
+
   public stop(): void {
     this.shots = [];
     this.onDone = null;
     this.orbiting = false;
+    this.aim = null;
     this.setActive(false);
   }
 
   public override tickPrePhysics(dt: number): void {
     super.tickPrePhysics(dt);
     this.clock += dt;
+    if (this.aim) {
+      const ease = 1 - Math.exp(-dt * 5.5);
+      this.position.lerp(this.aim.from, ease);
+      this.look.lerp(this.aim.look, ease);
+      const camera = this.getCamera();
+      this.lens(camera, this.aim.fov);
+      camera.rotation.set(0, 0, 0);
+      camera.lookAt(this.look);
+      return;
+    }
     const shot = this.shots[this.index];
     if (shot && this.clock >= shot.seconds) {
       this.clock -= shot.seconds;

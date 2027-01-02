@@ -85,6 +85,15 @@ export const CSS = `
 .bloss .face-pixel{background-image:url("@project/assets/images/crew-pixel.jpg")}
 .bloss .face-ace{background-image:url("@project/assets/images/crew-ace.jpg")}
 
+/* hideout */
+.bloss .stand{width:min(430px,42cqw)}
+.bloss .stand b{font-size:clamp(28px,4.6cqw,60px);line-height:1}
+.bloss .chips{display:grid;grid-template-columns:repeat(6,minmax(0,52px));gap:6px}
+.bloss .chip{height:36px;border:1px solid rgba(255,255,255,.34);background:rgba(10,7,18,.7)}
+.bloss .chip.have{background:var(--gold);border-color:var(--gold)}
+.bloss .chip.on{outline:2px solid var(--ink);outline-offset:2px}
+.bloss .home .secondary{background:rgba(10,7,18,.7);min-width:52px}
+
 /* result */
 .bloss .result h2{font-size:clamp(28px,5.6cqw,62px)}
 .bloss .result.failed h2{color:var(--red)}
@@ -200,6 +209,10 @@ export const CSS = `
  .bloss .records{display:none}
  .bloss .menu button{padding:7px 14px 7px 0}
  .bloss .primary{padding:12px 34px!important}
+ .bloss .menu{display:grid;grid-template-columns:repeat(2,max-content);gap:0 26px;justify-items:start}
+ .bloss .menu .primary{grid-column:1/-1;justify-self:start}
+ .bloss .chips{grid-template-columns:repeat(6,minmax(0,40px))}
+ .bloss .chip{height:32px}
 }
 @container (max-height:520px) and (min-aspect-ratio:1/1){
  .bloss .mission{max-width:30cqw}

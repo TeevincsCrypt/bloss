@@ -18,6 +18,7 @@ import { GuardActor } from './guard-actor.js';
 import { ThiefPawn } from './thief.js';
 import { GameUi } from './ui/game-ui.js';
 import { COLOR, RARITY_COLOR } from './view/palette.js';
+import { roomView, standView } from './view/hideout.js';
 import { LINEUP_SPOT } from './view/lineup.js';
 import { HeistStage } from './view/stage.js';
 
@@ -28,11 +29,13 @@ import type { GuardState } from './core/guards.js';
 import type { HeistEvent, HeistResult } from './core/heist.js';
 import type { LocationId, Vec2 } from './core/layout.js';
 import type { KeyValueStore } from './core/progression.js';
+import type { ArtefactKind } from './core/tuning.js';
 import type { ScreenId } from './ui/game-ui.js';
 
 const LOOK_SENSITIVITY = 0.02;
 const RESULT_DELAY = 1.5;     // s between the end of a run and the result card
 const LINE_TIME = 3.6;        // s a subtitle stays up in a film
+const HOME_POSE = -0.5;       // rad: how the thief stands in the hideout, half turned to the loot
 const TURNTABLE = 0.45;       // rad/s the thief turns while you choose
 const FAR_AWAY = { x: 900, z: 900 };
 
@@ -88,6 +91,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
   private wasLocked = false;
   private touchHeld = false;
   private turned = 0;
+  /** What the last heist brought home for the first time. */
+  private fresh: ArtefactKind[] = [];
   private marker: { x: number; y: number; distance: number } | null = null;
   private markerPoint = new THREE.Vector3();
   private markerDistance = 0;
@@ -146,6 +151,8 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
         this.turned = 0;
         this.audio?.play('whoosh', 0.35, 1.3);
       },
+      onHideout: () => this.goHome(),
+      onStand: kind => this.visitStand(kind),
       onIntro: () => this.launchRun(0, 'prologue'),
       onSkipPrologue: () => {
         this.rememberPrologue();
@@ -250,7 +257,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     if (next === 'crew') this.camera?.run([this.lineupShot()], () => this.stage?.showLineup());
     else if (next === 'title') this.camera?.run(TOUR, shot => this.showShot(shot));
     else if (next === 'result') this.camera?.orbit();
-    else if (next !== 'cinematic') this.camera?.stop();
+    else if (next !== 'cinematic' && next !== 'hideout') this.camera?.stop();
   }
 
   /** Locks straight away when the browser counts the button press; otherwise the next click on the game does it. */
@@ -274,6 +281,30 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     this.turned = 0;
     this.enter('crew');
     this.audio?.music('theme', 1, 0.9);
+  }
+
+  /** The hideout: everything brought home so far. */
+  private goHome(): void {
+    if (this.starting) return;
+    this.buildSolid('prison');
+    this.placeThief(LINEUP_SPOT);
+    this.pawn?.setLoad(0);
+    if (this.pawn) this.pawn.pose = HOME_POSE;
+    this.stage?.showHideout(this.progression.data.stash, this.fresh);
+    this.ui?.setFresh(this.fresh);
+    this.enter('hideout');
+    this.visitStand(null);
+    this.audio?.music('theme', 1, 0.9);
+  }
+
+  /** Walks the camera to a stand, or back to see the whole room. */
+  private visitStand(kind: ArtefactKind | null): void {
+    const box = this.getWorld()?.gameContainer;
+    const tall = box ? box.clientHeight > box.clientWidth : false;
+    const { from, look } = kind ? standView(kind, tall) : roomView(tall);
+    this.stage?.lookAtStand(kind);
+    this.camera?.glide(from, look, kind ? 40 : tall ? 62 : 52);
+    if (kind) this.audio?.play('whoosh', 0.22, 1.5);
   }
 
   /** Keeps the thief clear of the text: right of centre on a wide screen, high up on a tall one. */
@@ -515,11 +546,15 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     super.tickPrePhysics(dt);
     const { heist, stage, ui } = this;
     if (!stage || !ui) return;
-    this.guards.forEach((actor, i) => actor.play(stage.inLineup ? null : stage.heist.guards[i] ?? null));
+    this.guards.forEach((actor, i) => actor.play(stage.offDuty ? null : stage.heist.guards[i] ?? null));
     if (this.state === 'crew') {
       this.turned += dt * TURNTABLE;
       // Starts nearly face on, and spends longest there.
       if (this.pawn) this.pawn.pose = -0.25 + this.turned - Math.sin(this.turned) * 0.75;
+      stage.player.set(0, -50, 0);
+      return;
+    }
+    if (this.state === 'hideout') {
       stage.player.set(0, -50, 0);
       return;
     }
@@ -575,8 +610,9 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
   }
 
   private showResult(result: HeistResult): void {
-    const { records, unlocked } = this.progression.bank(result);
-    this.ui?.showResult(result, records, unlocked);
+    const { records, unlocked, fresh } = this.progression.bank(result);
+    if (result.success) this.fresh = fresh;
+    this.ui?.showResult(result, records, unlocked, fresh);
     this.enter('result');
     if (unlocked !== null) this.ui?.selectShift(unlocked);
     this.audio?.quiet();

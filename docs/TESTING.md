@@ -1,6 +1,6 @@
 # Testing report
 
-Tested between 27 December 2026 and 1 January 2027 on the compiled bundle made by the official `genesys-sdk build` (the `.dist` folder the Studio uploads), in headless Chromium with software WebGL2.
+Tested between 27 December 2026 and 2 January 2027 on the compiled bundle made by the official `genesys-sdk build` (the `.dist` folder the Studio uploads), in headless Chromium with software WebGL2.
 
 **Not tested: the Studio's own Play window, a published link, a real phone, a real graphics card, WebGPU, or a human player.** Do those before submitting.
 
@@ -22,15 +22,16 @@ Tested between 27 December 2026 and 1 January 2027 on the compiled bundle made b
 | Escape | Countdown, success, results, credits banked once; being caught shows the reason and leaves banked credits alone |
 | One more? | In each of the four places, by keys: the dare shows on the pad, F takes it, security rises, the marked piece is stolen, no second dare, the stake is paid again and listed in the results. Ignoring it and pressing E escapes as before. By touch at three phone sizes: the dare fits, covers no button, and a tap takes it (security was switched off in these runs, and the touch runs were placed on the pad) |
 | Shop | Buying charges once; unaffordable items are disabled; boots, jammer and save survive a reload |
+| Hideout | Empty at first; the arrow keys visit the stands and wrap round; a robbery by keys puts the piece on show, with a badge in the results; kept after a reload; the next heist plays. Looked at on desktop and two phone sizes |
 | Menus | How to Play, Upgrades, Credits, shift picker, locked shift, Pause by Esc and P, Resume, Restart, Main menu |
 
 Also: touch stick, touch buttons and pause, title and film at phone size; every sound group starts and none is silent.
 
 In some of these checks the script placed the thief or held detection down to reach a situation quickly. The prison and harbour runs, a museum run and the maxed-out Relic run were played end to end with keys only, steered by a script that knows the map.
 
-## Rules: 54 of 54 automated tests pass (`pnpm test`)
+## Rules: 63 of 63 automated tests pass (`pnpm test`)
 
-They cover greed, weight, every security level, lasers, drones, the jammer, extraction, the dare on the pad, guards (beats are open, the start is never watched, walls hide you, they lose interest, nobody is chased back to the start), time-out, banking exactly once, damaged saves, each upgrade having an effect, every place being robbable, and every artefact and exit being reachable with the side doors shut.
+They cover greed, weight, every security level, lasers, drones, the jammer, the hideout (a stand for every kind, filled once, kept in the save, old saves load), extraction, the dare on the pad, guards (beats are open, the start is never watched, walls hide you, they lose interest, nobody is chased back to the start), time-out, banking exactly once, damaged saves, each upgrade having an effect, every place being robbable, and every artefact and exit being reachable with the side doors shut.
 
 ## Balance: bots playing whole heists, 12 runs each
 

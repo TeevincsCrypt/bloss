@@ -7,6 +7,7 @@ import { newSave } from '../core/progression.js';
 
 import { Effects } from './effects.js';
 import { ExhibitsView } from './exhibits-view.js';
+import { Hideout, HIDEOUT_LIGHTS } from './hideout.js';
 import { buildLineup, LINEUP_LIGHTS } from './lineup.js';
 import { COLOR } from './palette.js';
 import { LOOKS } from './places/index.js';
@@ -14,7 +15,9 @@ import { Rain } from './rain.js';
 import { SecurityView } from './security-view.js';
 import { createMaterials } from './voxels.js';
 
+import type { Stash } from '../core/hideout.js';
 import type { LocationId } from '../core/layout.js';
+import type { ArtefactKind } from '../core/tuning.js';
 import type { PlaceLook, PlaceScene } from './kit.js';
 import type { Materials } from './voxels.js';
 
@@ -51,6 +54,7 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
   private materials: Materials | null = null;
   private place: Place | null = null;
   private lineup: THREE.Group | null = null;
+  private hideout: Hideout | null = null;
   private readonly rain = new Rain();
   private readonly ambient = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   private readonly key = new THREE.DirectionalLight(0xffffff, 1);
@@ -70,10 +74,9 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
 
   /** Shows the police line-up instead of a place, until the next `show`. */
   public showLineup(): void {
-    if (!this.materials || !this.lineup) return;
-    for (const { group } of this.places.values()) group.visible = false;
+    if (!this.lineup) return;
+    this.leavePlaces();
     this.lineup.visible = true;
-    this.rain.mesh.visible = false;
     this.ambient.color.setHex(0xd8ccff);
     this.ambient.groundColor.setHex(0x3a3050);
     this.key.color.setHex(0xe4dcff);
@@ -82,8 +85,32 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
     this.setCell(true);
   }
 
-  /** Nobody is on duty at the line-up. */
-  public get inLineup(): boolean { return this.lineup?.visible === true; }
+  /** Shows the hideout and what is in it, until the next `show`. */
+  public showHideout(stash: Stash, fresh: readonly ArtefactKind[]): void {
+    if (!this.hideout) return;
+    this.leavePlaces();
+    this.hideout.fill(stash, fresh);
+    this.hideout.root.visible = true;
+    this.ambient.color.setHex(0xd6c0ff);
+    this.ambient.groundColor.setHex(0x4a3040);
+    this.key.color.setHex(0xc9c2ff);
+    this.neon.setHex(COLOR.violet);
+    this.arrange(HIDEOUT_LIGHTS);
+    this.setCell(true);
+  }
+
+  /** Which stand of the hideout is in view, or the whole room. */
+  public lookAtStand(kind: ArtefactKind | null): void { this.hideout?.look(kind); }
+
+  private leavePlaces(): void {
+    for (const { group } of this.places.values()) group.visible = false;
+    if (this.lineup) this.lineup.visible = false;
+    if (this.hideout) this.hideout.root.visible = false;
+    this.rain.mesh.visible = false;
+  }
+
+  /** At the line-up or in the hideout, where no alarm rings and nobody is on duty. */
+  public get offDuty(): boolean { return this.lineup?.visible === true || this.hideout?.root.visible === true; }
 
   /** Light and an open cell, for play; or a locked cell, for the films that open it. */
   public setCell(open: boolean): void {
@@ -127,7 +154,9 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
     });
     this.lineup = buildLineup(this.materials);
     this.lineup.visible = false;
-    root.add(this.lineup);
+    this.hideout = new Hideout(this.materials);
+    this.hideout.root.visible = false;
+    root.add(this.lineup, this.hideout.root);
     this.enter(this.heist.location.id);
     return root;
   }
@@ -150,9 +179,9 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
 
   private enter(id: LocationId): void {
     const place = this.placeFor(this.heist);
-    if (place === this.place && !this.lineup?.visible) return;
+    if (place === this.place && !this.offDuty) return;
     this.place = place;
-    if (this.lineup) this.lineup.visible = false;
+    this.leavePlaces();
     for (const [other, { group }] of this.places) group.visible = other === id;
     const { sky, lights, neon, rain } = place.look;
     this.ambient.color.setHex(sky.above);
@@ -194,17 +223,19 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
     if (place.scene.cellDoor) place.scene.cellDoor.position.x = this.cellDoor * 2.5;
     if (this.rain.mesh.visible) this.rain.update(heist.location, this.player.y > -10 ? this.player : this.focus, dt);
 
-    const mood = MOOD[heist.level - 1];
+    const { offDuty } = this;
+    if (this.hideout?.root.visible) this.hideout.update(time);
+    const mood = MOOD[offDuty ? 0 : heist.level - 1];
     const ease = Math.min(1, dt * 2.2);
-    this.neon.lerp(this.wanted.setHex(this.lineup?.visible ? COLOR.violet : heist.level === 1 ? place.look.neon : mood.neon), ease);
+    this.neon.lerp(this.wanted.setHex(offDuty ? COLOR.violet : heist.level === 1 ? place.look.neon : mood.neon), ease);
     this.blend += (mood.blend - this.blend) * ease;
     this.power += (mood.power - this.power) * ease;
     this.lightning = Math.max(0, this.lightning - dt);
     const flash = this.lightning > 0 && Math.sin(time * 55) > -0.3 ? 4 * this.lightning : 0;
     this.ambient.intensity = sky.ambient * (0.25 + 0.75 * this.mains) + flash;
     this.key.intensity = sky.moonPower + flash * 2;
-    const jammed = heist.jamLeft > 0;
-    const alarm = heist.alarmLeft > 0 || heist.level >= 5;
+    const jammed = !offDuty && heist.jamLeft > 0;
+    const alarm = !offDuty && (heist.alarmLeft > 0 || heist.level >= 5);
     const pulse = jammed ? 0.35 + Math.sin(time * 9) * 0.1 : alarm ? 0.65 + Math.sin(time * 6) * 0.35 : 1;
     this.materials?.accent.color.copy(this.neon).multiplyScalar(1.5 * pulse * (0.08 + 0.92 * this.mains));
     for (const { light, base, power } of this.lights) {

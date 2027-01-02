@@ -15,7 +15,7 @@ import type { Talent } from './crew.js';
 import type { GuardState } from './guards.js';
 import type { CameraDef, DroneDef, ExhibitDef, LaserDef, Location, Vec2 } from './layout.js';
 import type { DistanceField } from './nav.js';
-import type { ArtefactDef, ShiftDef, UpgradeId } from './tuning.js';
+import type { ArtefactDef, ArtefactKind, ShiftDef, UpgradeId } from './tuning.js';
 
 export type UpgradeLevels = Record<UpgradeId, number>;
 
@@ -73,7 +73,7 @@ export interface HeistResult {
   success: boolean;
   reason: string;
   shift: number;
-  items: { name: string; value: number }[];
+  items: { kind: ArtefactKind; name: string; value: number }[];
   haul: number;
   bonuses: { label: string; amount: number }[];
   total: number;
@@ -716,7 +716,7 @@ export class Heist {
   protected push(event: HeistEvent): void { this.events.push(event); }
 
   private finish(success: boolean, reason: string): void {
-    const items = this.carried.map(e => ({ name: e.info.name, value: e.value }));
+    const items = this.carried.map(e => ({ kind: e.def.kind, name: e.info.name, value: e.value }));
     const haul = this.carriedValue;
     const baseHaul = this.carried.reduce((sum, e) => sum + e.info.value, 0);
     const perfect = success && this.detections === 0 && items.length >= RUN.perfectMinItems;

@@ -1,10 +1,12 @@
 /** Banked credits, upgrades, unlocked shifts and records, with a guarded save. */
 import { CREW_IDS } from './crew.js';
+import { newStash } from './hideout.js';
 import { SHIFTS, UPGRADES } from './tuning.js';
 
 import type { CrewId } from './crew.js';
 import type { HeistResult, UpgradeLevels } from './heist.js';
-import type { UpgradeId } from './tuning.js';
+import type { Stash } from './hideout.js';
+import type { ArtefactKind, UpgradeId } from './tuning.js';
 
 export const SAVE_KEY = 'bloss.save.v1';
 
@@ -26,6 +28,8 @@ export interface SaveData {
   /** Has played the opening. */
   seenPrologue: boolean;
   crew: CrewId;              // who the player is
+  /** Everything ever escaped with, for the hideout. */
+  stash: Stash;
 }
 
 export interface KeyValueStore { getItem(key: string): string | null; setItem(key: string, value: string): void }
@@ -39,6 +43,7 @@ export function newSave(): SaveData {
     settings: { music: 0.7, sfx: 0.9, sensitivity: 1 },
     seenPrologue: false,
     crew: 'shade',
+    stash: newStash(),
   };
 }
 
@@ -69,6 +74,10 @@ export function parseSave(raw: string | null): SaveData {
   }
   const records = record(data.records);
   for (const key of Object.keys(save.records) as (keyof Records)[]) save.records[key] = number(records[key], 0, 0, 1e9);
+  const stash = record(data.stash);
+  for (const kind of Object.keys(save.stash) as ArtefactKind[]) save.stash[kind] = Math.floor(number(stash[kind], 0, 0, 1e9));
+  // Saves from before the hideout counted only Relics.
+  save.stash.relic = Math.max(save.stash.relic, Math.floor(save.records.relics));
   const settings = record(data.settings);
   save.settings.music = number(settings.music, save.settings.music, 0, 1);
   save.settings.sfx = number(settings.sfx, save.settings.sfx, 0, 1);
@@ -100,9 +109,9 @@ export class Progression {
     }
   }
 
-  /** Banks a finished run once. Returns the names of any records it broke; the first ever heist sets them all, so it names none. A failed run changes nothing. */
-  public bank(result: HeistResult): { records: string[]; unlocked: number | null } {
-    if (!result.success || this.banked.has(result)) return { records: [], unlocked: null };
+  /** Banks a finished run once. Returns the names of any records it broke; the first ever heist sets them all, so it names none. `fresh` is what the hideout did not have yet. A failed run changes nothing. */
+  public bank(result: HeistResult): { records: string[]; unlocked: number | null; fresh: ArtefactKind[] } {
+    if (!result.success || this.banked.has(result)) return { records: [], unlocked: null, fresh: [] };
     this.banked.add(result);
     const { records } = this.data;
     const first = records.heists === 0;
@@ -114,13 +123,15 @@ export class Progression {
     if (result.greed > records.highestGreed) { records.highestGreed = result.greed; broken.push('HIGHEST GREED'); }
     records.heists++;
     if (result.gotRelic) records.relics++;
+    const fresh: ArtefactKind[] = [];
+    for (const { kind } of result.items) if (this.data.stash[kind]++ === 0) fresh.push(kind);
     let unlocked: number | null = null;
     if (result.shift === this.data.unlockedShift && this.data.unlockedShift < SHIFTS.length - 1) {
       this.data.unlockedShift++;
       unlocked = this.data.unlockedShift;
     }
     this.save();
-    return { records: first ? [] : broken, unlocked };
+    return { records: first ? [] : broken, unlocked, fresh };
   }
 
   /** Price of the next level, or null when the upgrade is maxed. */

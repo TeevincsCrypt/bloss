@@ -4,7 +4,7 @@
 
 | Status | Features |
 | --- | --- |
-| **Fully implemented** | A playable opening and short films; four places (prison, street, harbour, museum); five thieves to choose from, each with a strength, a weakness and a voice; 42 artefacts of 12 kinds; bag and weight; the "One more?" dare on the pad; Greed Meter and five levels; human guards with torches; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
+| **Fully implemented** | A playable opening and short films; four places (prison, street, harbour, museum); five thieves to choose from, each with a strength, a weakness and a voice; 42 artefacts of 12 kinds; bag and weight; the "One more?" dare on the pad; a hideout where everything stolen goes on show; Greed Meter and five levels; human guards with torches; cameras, searchlights, lasers, drones, shutters, alarm; extraction; results; credits; six upgrades; five shifts; records; menus, HUD, settings; a soundtrack for each place, ambience, effects, announcer, narrator; touch controls; model importer; the BLOSS Relic, generated with Meshy |
 | **Partially implemented** | Gamepad (mapped, untested). Saves (this browser only) |
 | **Needs something from you** | Upload and publishing. Online leaderboards (boards are created in the Studio) |
 | **Not implemented** | Store and payments. ElevenLabs and Suno audio (the game has its own finished audio) |
@@ -48,7 +48,7 @@ If you enter a Meshy category, say: "The BLOSS Relic, the prize the whole game b
 
 ## Promotion
 
-`docs/screenshots/` holds eleven 1920 x 1080 images. They were staged in the running game, and nothing was painted on. Best order: `11-choose-your-thief`, `08-neon-street`, `05-lockdown`, `09-pier-9`, `04-bloss-relic`, `07-intro-cell-117`, `10-prison-yard`, then the rest.
+`docs/screenshots/` holds twelve 1920 x 1080 images. They were staged in the running game, and nothing was painted on. Best order: `11-choose-your-thief`, `08-neon-street`, `05-lockdown`, `09-pier-9`, `04-bloss-relic`, `07-intro-cell-117`, `12-hideout`, `10-prison-yard`, then the rest.
 
 For a 20-second clip, record the cell door opening, one theft on the street, the Relic lifting, the room turning red, the pad countdown. End on the results screen. Caption: "I'll just steal one thing."
 

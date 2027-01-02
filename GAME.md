@@ -47,6 +47,10 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 - **Failure costs only what you carry.** Banked credits, upgrades and records are never touched.
 - **Always a way out:** side doors close, but in every place one route to the pad never does. A test checks each.
 
+## The hideout
+
+A loft over the city with twelve stands, one for each kind of artefact (`src/core/hideout.ts`, `src/view/hideout.ts`). The first of each kind the thief escapes with goes on show for good; an empty stand names the first shift that has one. It opens from the title and from the results, where a badge counts what is new. It changes no rule and gives no advantage. Nothing stolen in the opening job counts, because that job ends in the arrest.
+
 ## Moments that come from the rules
 
 | Moment | How it happens |
@@ -66,7 +70,9 @@ Greed never falls. Dropping loot frees bag space, not greed. (Shift 1 fields thr
 - *Assumed:* every thief is free from the start, so a judge can try them all and nothing is pay-to-win. Whoever you pick tells the story in their own voice.
 - *Assumed:* the music is written in code. It is original, free, and works without any service.
 - *Assumed:* the jammer is sold for credits only, never real money.
+- *Assumed:* the hideout is looked at, not walked in. It works like the line-up, so it needed no new controls this close to the deadline.
+- Saves from before the hideout recorded only Relics, so only the Relic can be put back on its stand for them.
 
 ## Now
 
-Playable from the Relic job to the results in all four places. The Relic is a Meshy model. The pad dares you to go back for one more. A few human guards walk every place. Next: the hideout (2 January), a Play session in the Studio, then publishing.
+Playable from the Relic job to the results in all four places. The Relic is a Meshy model. The pad dares you to go back for one more. A few human guards walk every place. The hideout shows everything brought home. No more features: next come playtests, a Play session in the Studio, then publishing.
