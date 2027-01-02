@@ -208,6 +208,14 @@ export class GameUi {
     return true;
   }
 
+  /** Covers everything: nothing behind it can be drawn any more. */
+  public showPictureLost(midHeist: boolean, onContinue: () => void): void {
+    const text = 'Your device ran out of graphics memory and stopped drawing. Your money, upgrades and hideout are saved.';
+    this.root.append(el('div', 'screen modal lost', el('div', 'card plate', el('h2', '', 'PICTURE LOST'),
+      el('p', '', midHeist ? `${text} This heist has to start again.` : text),
+      el('div', 'row', button('CARRY ON', 'primary', onContinue)))));
+  }
+
   public show(screen: ScreenId): void {
     this.current = screen;
     this.closePanel();

@@ -20,6 +20,7 @@ import { GameUi } from './ui/game-ui.js';
 import { COLOR, RARITY_COLOR } from './view/palette.js';
 import { roomView, standView } from './view/hideout.js';
 import { LINEUP_SPOT } from './view/lineup.js';
+import { LIGHT, LOST_ON, startAfresh } from './view/quality.js';
 import { HeistStage } from './view/stage.js';
 
 import type { HeistActions } from './thief-controller.js';
@@ -137,7 +138,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     world.updatePostProcessConfiguration({
       effects: [
         { type: ENGINE.PostProcessPass.ToneMapping, enabled: true, mode: THREE.ACESFilmicToneMapping, exposure: 1.05 },
-        { type: ENGINE.PostProcessPass.Bloom, enabled: true, strength: 0.42, threshold: 0.95, radius: 0.5 },
+        { type: ENGINE.PostProcessPass.Bloom, enabled: !LIGHT, strength: 0.42, threshold: 0.95, radius: 0.5 },
       ],
     });
     const { progression } = this;
@@ -176,6 +177,7 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
     });
     this.ui = ui;
     await ui.mount();
+    this.watchPicture(world);
 
     world.add(ENGINE.SceneEnvironmentNode.create({
       isRoot: true, sourceType: ENGINE.EnvironmentSourceType.Procedural, width: 16, height: 128,
@@ -202,7 +204,27 @@ export class BlossGameMode extends ENGINE.GameMode implements HeistActions {
       if (!this.getWorld()) return;
     }
     this.goToTitle();
+    if (LOST_ON !== null) ui.selectShift(LOST_ON);
     void this.audio.prepare(progression.data.seenPrologue ? 'prison' : 'museum', !progression.data.seenPrologue);
+  }
+
+  /** A phone that runs out of graphics memory stops drawing for good, while sound and buttons carry on. Stop the clock and say so. */
+  private watchPicture(world: ENGINE.World): void {
+    const renderer = world.getRenderer()?.asWebGPU();
+    if (!renderer) return;
+    const report = renderer.onDeviceLost;
+    renderer.onDeviceLost = info => {
+      report.call(renderer, info);
+      if (!this.ui) return;
+      const midHeist = this.state === 'playing' || this.state === 'paused';
+      if (this.state === 'playing') this.enter('paused');
+      world.paused = true;
+      world.inputManager.exitPointerLock();
+      this.audio?.quiet(0.1);
+      this.audio?.stopScore(0.3);
+      this.audio?.stopSuite(0.3);
+      this.ui.showPictureLost(midHeist, () => startAfresh(this.heist.shiftIndex));
+    };
   }
 
   private hireGuard(index: number): GuardActor {

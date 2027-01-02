@@ -35,6 +35,7 @@ export const CSS = `
 .bloss .records b,.bloss .purse{display:block;font:600 19px/1.3 "BlossDisplay",system-ui,sans-serif;color:var(--ink)}
 .bloss .purse{color:var(--gold)}
 .bloss .modal{align-items:center;justify-content:center;background:rgba(5,3,10,.72);padding:16px}
+.bloss .lost{background:#05030a}
 .bloss .card{width:min(880px,100%);max-height:100%;overflow:auto;padding:clamp(18px,3.2cqh,34px) clamp(18px,3cqw,40px);display:flex;flex-direction:column;gap:clamp(10px,2cqh,20px);--plate:rgba(13,9,22,.95);scrollbar-color:var(--gold) transparent}
 .bloss .card h2{font:900 clamp(24px,3.6cqw,40px)/1 "BlossDisplay",system-ui,sans-serif;color:var(--pale)}
 .bloss .head{display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -213,6 +214,11 @@ export const CSS = `
  .bloss .menu .primary{grid-column:1/-1;justify-self:start}
  .bloss .chips{grid-template-columns:repeat(6,minmax(0,40px))}
  .bloss .chip{height:32px}
+}
+@container (max-height:345px){
+ .bloss .touch{gap:8px}
+ .bloss .touch button{width:54px;height:54px}
+ .bloss .touch .main{width:72px;height:72px}
 }
 @container (max-height:520px) and (min-aspect-ratio:1/1){
  .bloss .mission{max-width:30cqw}

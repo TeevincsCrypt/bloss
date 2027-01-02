@@ -11,6 +11,7 @@ import { Hideout, HIDEOUT_LIGHTS } from './hideout.js';
 import { buildLineup, LINEUP_LIGHTS } from './lineup.js';
 import { COLOR } from './palette.js';
 import { LOOKS } from './places/index.js';
+import { LIGHT, PHONE } from './quality.js';
 import { Rain } from './rain.js';
 import { SecurityView } from './security-view.js';
 import { createMaterials } from './voxels.js';
@@ -45,6 +46,7 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
   private darkFor = -1;
   /** Seconds of lightning left. */
   public lightning = 0;
+  private oddFrame = false;
   /** 0 is shut, 1 is open. */
   private cellDoor = 1;
   private cellTarget = 1;
@@ -141,8 +143,10 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
     this.materials = createMaterials();
     key.position.set(14, 30, 12);
     key.target.position.set(1, 0, -1);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.castShadow = !LIGHT;
+    // Shadows are about half of what is drawn. Phones get a smaller map, drawn every other frame.
+    key.shadow.mapSize.setScalar(PHONE ? 1024 : 2048);
+    key.shadow.autoUpdate = !PHONE;
     Object.assign(key.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 75 });
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.05;
@@ -208,6 +212,8 @@ export class HeistStage extends ENGINE.ThreeObjectNode {
     const { heist, place } = this;
     if (!place) return;
     this.time += dt;
+    this.oddFrame = !this.oddFrame;
+    if (PHONE && this.oddFrame) this.key.shadow.needsUpdate = true;
     const { time } = this;
     this.cellDoor += Math.min(dt * 1.1, Math.max(-dt * 1.1, this.cellTarget - this.cellDoor));
     if (this.darkFor < 0) this.mains = Math.min(1, this.mains + dt * 0.45);

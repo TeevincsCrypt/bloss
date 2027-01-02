@@ -23,6 +23,7 @@ Tested between 27 December 2026 and 2 January 2027 on the compiled bundle made b
 | One more? | In each of the four places, by keys: the dare shows on the pad, F takes it, security rises, the marked piece is stolen, no second dare, the stake is paid again and listed in the results. Ignoring it and pressing E escapes as before. By touch at three phone sizes: the dare fits, covers no button, and a tap takes it (security was switched off in these runs, and the touch runs were placed on the pad) |
 | Shop | Buying charges once; unaffordable items are disabled; boots, jammer and save survive a reload |
 | Hideout | Empty at first; the arrow keys visit the stands and wrap round; a robbery by keys puts the piece on show, with a badge in the results; kept after a reload; the next heist plays. Looked at on desktop and two phone sizes |
+| Picture lost | The graphics were cut off on purpose, mid-heist and on the title, at desktop and phone size: the clock and music stop, a message says what is saved, CARRY ON reloads, the same shift is picked and the next heist plays without shadows or glow |
 | Menus | How to Play, Upgrades, Credits, shift picker, locked shift, Pause by Esc and P, Resume, Restart, Main menu |
 
 Also: touch stick, touch buttons and pause, title and film at phone size; every sound group starts and none is silent.

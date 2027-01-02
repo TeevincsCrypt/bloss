@@ -121,6 +121,7 @@ export class HeistAudio extends ENGINE.SceneNode {
   private lines = 0;
   private suiteId: SuiteId | null = null;
   private suite: Playing | null = null;
+  private comingNext: SuiteId | null = null;
   private score: { source: AudioBufferSourceNode; out: GainNode } | null = null;
   private level = 1;
   private volume = 1;
@@ -198,6 +199,7 @@ export class HeistAudio extends ENGINE.SceneNode {
 
   /** Loads what a place needs before it is needed. */
   public async prepare(id: SuiteId, score = false): Promise<void> {
+    this.comingNext = id;
     const { layers, room } = LOOP_TABLE[id];
     await Promise.all([...layers, ...(room ? [room] : []), ...(score ? [SCORE] : [])].map(url => this.buffer(url)));
   }
@@ -237,6 +239,7 @@ export class HeistAudio extends ENGINE.SceneNode {
     if (!this.score) return;
     const { source, out } = this.score;
     this.score = null;
+    ENGINE.resourceManager.evictCachedSounds(SCORE);
     this.ramp(out, 0, seconds);
     source.stop(out.context.currentTime + seconds + 0.05);
   }
@@ -249,6 +252,14 @@ export class HeistAudio extends ENGINE.SceneNode {
     this.ramp(out, 0, seconds);
     if (room) this.ramp(room, 0, seconds);
     for (const source of sources) source.stop(out.context.currentTime + seconds + 0.05);
+  }
+
+  /** Unpacked music is large (a place takes about 25 MB), so only what is playing or coming next is kept. */
+  private tidy(): void {
+    for (const [id, { layers, room }] of Object.entries(LOOP_TABLE)) {
+      if (id === this.suiteId || id === this.comingNext) continue;
+      for (const url of room ? [...layers, room] : layers) ENGINE.resourceManager.evictCachedSounds(url);
+    }
   }
 
   private async start(id: SuiteId): Promise<void> {
@@ -281,6 +292,7 @@ export class HeistAudio extends ENGINE.SceneNode {
     const gains = layers.map((_, i) => loop(buffers[i], seconds, out));
     this.suite = { sources, layers: gains, out, room: room ? loop(buffers[layers.length], roomSeconds, effects) : null };
     this.applyMix(0.8);
+    this.tidy();
   }
 
   private applyMix(seconds: number): void {

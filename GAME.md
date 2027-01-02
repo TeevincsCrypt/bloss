@@ -71,6 +71,7 @@ A loft over the city with twelve stands, one for each kind of artefact (`src/cor
 - *Assumed:* the music is written in code. It is original, free, and works without any service.
 - *Assumed:* the jammer is sold for credits only, never real money.
 - *Assumed:* the hideout is looked at, not walked in. It works like the line-up, so it needed no new controls this close to the deadline.
+- A tester's phone froze after a long session while sound and buttons carried on: what a lost graphics device looks like, because the engine cannot draw again after one. The game now says so and restarts (`src/view/quality.ts`). Phones also get a smaller shadow map drawn every other frame, and music for places already left is dropped from memory.
 - Saves from before the hideout recorded only Relics, so only the Relic can be put back on its stand for them.
 
 ## Now
